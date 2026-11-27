@@ -23,7 +23,6 @@ public struct TripLine: Equatable {
     public static func save(_ trip: RangeTrip, lines: [TripLine], in context: ModelContext) throws {
         if lines.contains(where: { $0.rounds <= 0 }) { throw InventoryError.invalidRounds }
 
-        if trip.modelContext == nil { context.insert(trip) }
         let oldEntries = trip.entries ?? []
         let oldDraws = oldEntries.flatMap { $0.draws ?? [] }
         Inventory.revert(oldDraws)
@@ -41,6 +40,7 @@ public struct TripLine: Equatable {
             }
         }
 
+        if trip.modelContext == nil { context.insert(trip) }
         trip.entries = []
         for entry in oldEntries { context.delete(entry) }
 

@@ -131,3 +131,13 @@ private func date(_ s: String) -> Date {
     #expect(f.trip.totalRounds == 150)
     #expect(f.trip.ammoCost == d("57.00"))
 }
+
+@MainActor @Test func failedNewTripIsNotInserted() throws {
+    let f = try NineFixture()
+    let fresh = RangeTrip()
+    #expect(throws: InventoryError.self) {
+        try RangeTripEditor.save(fresh, lines: [TripLine(firearm: f.gun, caliber: f.nine, rounds: 999)], in: f.ctx)
+    }
+    try f.ctx.save()
+    #expect(try f.ctx.fetchCount(FetchDescriptor<RangeTrip>()) == 1) // only the fixture's trip
+}

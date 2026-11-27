@@ -1,5 +1,91 @@
+import ArmoryKit
+import SwiftData
 import SwiftUI
 
 struct WishlistView: View {
-    var body: some View { Text("WishlistView").frame(maxWidth: .infinity, maxHeight: .infinity) }
+    @Environment(AppState.self) private var state
+    @Environment(\.modelContext) private var context
+    @Query(sort: \WishlistItem.createdAt) private var items: [WishlistItem]
+    @Query(sort: \TaxPreset.sortOrder) private var presets: [TaxPreset]
+    @AppStorage(SettingsKeys.homeCurrency) private var home = SettingsDefaults.homeCurrency
+    @State private var selection: WishlistItem.ID?
+
+    private func total(_ w: WishlistItem) -> Decimal? {
+        let taxes = presets.first { $0.id == w.taxPresetID }?.components ?? []
+        guard let b = try? TaxCalculator.breakdown(shelfPrice: w.price, currency: w.currency, homeCurrency: home,
+                                                    exchangeRate: w.exchangeRate, taxes: taxes) else { return nil }
+        return b.total * Decimal(max(w.quantity, 1))
+    }
+
+    var body: some View {
+        let q = state.searchText.trimmingCharacters(in: .whitespaces).lowercased()
+        let shown = items.filter { q.isEmpty || $0.name.lowercased().contains(q) || $0.notes.lowercased().contains(q) }
+        let grand = shown.reduce(Decimal(0)) { $0 + (total($1) ?? 0) }
+        VStack(spacing: 0) {
+            HStack {
+                Button { state.sheet = .wishlistItem(nil) } label: { Label("Add Item", systemImage: "plus") }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(Formatters.money(grand, currency: home)).font(.title2.weight(.semibold)).monospacedDigit()
+                    Text("after tax for \(shown.count) item\(shown.count == 1 ? "" : "s")").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .padding(16)
+            Divider()
+            if items.isEmpty {
+                EmptyStateView(title: "Your wishlist is empty", systemImage: "heart",
+                               message: "Plan what to buy next and see the after-tax total before you spend.",
+                               actionTitle: "Add Item") { state.sheet = .wishlistItem(nil) }
+            } else {
+                Table(shown, selection: $selection) {
+                    TableColumn("Item") { w in
+                        VStack(alignment: .leading) {
+                            Text(w.name)
+                            if !w.notes.isEmpty { Text(w.notes).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                        }
+                    }
+                    TableColumn("Kind") { Text($0.kind.displayName).foregroundStyle(.secondary) }.width(min: 80, ideal: 100)
+                    TableColumn("Qty") { Text("\($0.quantity)").monospacedDigit() }.width(40)
+                    TableColumn("Price") { Text(Formatters.money($0.price, currency: $0.currency)).monospacedDigit() }.width(min: 80, ideal: 100)
+                    TableColumn("After tax") { w in
+                        Text(total(w).map { Formatters.money($0, currency: home) } ?? "—").monospacedDigit().fontWeight(.medium)
+                    }
+                    .width(min: 90, ideal: 110)
+                    TableColumn("") { w in
+                        Button("Mark as Bought") { markBought(w) }.controlSize(.small)
+                    }
+                    .width(120)
+                }
+                .contextMenu(forSelectionType: WishlistItem.ID.self) { ids in
+                    if let id = ids.first, let w = items.first(where: { $0.id == id }) {
+                        Button("Mark as Bought…") { markBought(w) }
+                        Button("Edit…") { state.sheet = .wishlistItem(w.id) }
+                        if let url = URL(string: w.url), !w.url.isEmpty { Link("Open Link", destination: url) }
+                        Divider()
+                        Button("Delete", role: .destructive) { context.delete(w); try? context.save() }
+                    }
+                } primaryAction: { ids in
+                    if let id = ids.first { state.sheet = .wishlistItem(id) }
+                }
+                .onDeleteCommand {
+                    if let id = selection, let w = items.first(where: { $0.id == id }) { context.delete(w); try? context.save() }
+                }
+            }
+        }
+        .navigationTitle("Wishlist")
+    }
+
+    private func markBought(_ w: WishlistItem) {
+        switch w.kind {
+        case .firearm:
+            context.delete(w)
+            try? context.save()
+            state.sheet = .editFirearm(nil)
+        case .ammo, .gear:
+            var p = PurchasePrefill(product: w.name, shelfPrice: w.price, currency: w.currency, taxPresetID: w.taxPresetID)
+            p.wishlistItemID = w.id
+            if w.kind == .ammo { p.boxes = max(w.quantity, 1) }
+            state.sheet = .purchase(w.kind == .ammo ? .ammo : .gear, p)
+        }
+    }
 }

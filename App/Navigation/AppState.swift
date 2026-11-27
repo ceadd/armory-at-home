@@ -24,6 +24,8 @@ enum ActiveSheet: Identifiable {
     case purchase(PurchaseKind, PurchasePrefill?)
     case editPurchase(PurchaseKind, UUID)
     case rangeTrip(UUID?)
+    /// Screenshot route only: a new trip with rows already filled in.
+    case rangeTripPrefilled([String: Int])
     case wishlistItem(UUID?)
     case caliberEditor(UUID?)
     case adjustCount(UUID)
@@ -34,6 +36,7 @@ enum ActiveSheet: Identifiable {
         case let .purchase(kind, _): "purchase-\(kind.rawValue)"
         case let .editPurchase(kind, id): "edit-\(kind.rawValue)-\(id.uuidString)"
         case let .rangeTrip(id): "trip-\(id?.uuidString ?? "new")"
+        case .rangeTripPrefilled: "trip-prefilled"
         case let .wishlistItem(id): "wish-\(id?.uuidString ?? "new")"
         case let .caliberEditor(id): "caliber-\(id?.uuidString ?? "new")"
         case let .adjustCount(id): "adjust-\(id.uuidString)"

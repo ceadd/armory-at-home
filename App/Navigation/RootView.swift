@@ -5,6 +5,11 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppState.self) private var state
     @FocusState private var searchFocused: Bool
+    @Query private var firearms: [Firearm]
+    @Query private var lots: [AmmoLot]
+    @Query private var calibers: [Caliber]
+    @Query private var presets: [TaxPreset]
+    @State private var routed = false
 
     var body: some View {
         @Bindable var state = state
@@ -22,6 +27,7 @@ struct RootView: View {
         .sheet(item: $state.sheet) { sheet in
             sheetView(sheet)
         }
+        .onAppear(perform: applyScreenshotRoute)
     }
 
     @ViewBuilder private var detail: some View {
@@ -65,9 +71,41 @@ struct RootView: View {
             if kind == .firearm { FirearmEditorSheet(firearmID: nil) } else { PurchaseSheet(kind: kind, prefill: prefill) }
         case let .editPurchase(kind, id): PurchaseSheet(kind: kind, editingID: id)
         case let .rangeTrip(id): RangeTripSheet(tripID: id)
+        case let .rangeTripPrefilled(rows): RangeTripSheet(tripID: nil, prefillLines: rows.sorted { $0.key < $1.key }.map { ($0.key, $0.value) })
         case let .wishlistItem(id): WishlistItemSheet(itemID: id)
         case let .caliberEditor(id): CaliberEditorSheet(caliberID: id)
         case let .adjustCount(id): AdjustCountSheet(lotID: id)
+        }
+    }
+
+    /// `-screenshotRoute` opens a specific screen with demo data (README screenshots).
+    private func applyScreenshotRoute() {
+        guard !routed, let route = LaunchOptions.current.screenshotRoute else { return }
+        routed = true
+        switch route {
+        case .overview:
+            state.selection = .overview
+        case .firearm:
+            state.selection = .firearms
+            state.selectedFirearmID = firearms.first { $0.model.hasPrefix("T3x") }?.id
+        case .ammo:
+            state.selection = .ammunition
+            state.selectedLotID = lots.first { $0.product.hasPrefix("Hornady") }?.id
+        case .purchases:
+            state.selection = .purchases
+        case .purchaseSheet:
+            state.selection = .overview
+            var p = PurchasePrefill(caliberID: calibers.first { $0.name == "9mm" }?.id, product: "Federal American Eagle 115 gr FMJ")
+            p.shelfPrice = Decimal(string: "79.96")
+            p.currency = "CAD"
+            p.taxPresetID = presets.first { $0.name.hasPrefix("British Columbia") }?.id
+            p.boxes = 4
+            p.roundsPerBox = 50
+            p.bulletWeight = "115 gr"
+            state.sheet = .purchase(.ammo, p)
+        case .rangeTripSheet:
+            state.selection = .rangeTrips
+            state.sheet = .rangeTripPrefilled(["Beretta": 150, "Ruger 10/22": 200])
         }
     }
 }

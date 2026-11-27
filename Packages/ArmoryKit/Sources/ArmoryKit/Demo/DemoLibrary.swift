@@ -84,8 +84,10 @@ import SwiftData
         context.insert(scope)
 
         // Wishlist
+        let bcPresetID = try context.fetch(FetchDescriptor<TaxPreset>()).first { $0.name.hasPrefix("British Columbia") }?.id
         func wish(_ name: String, _ kind: WishlistKind, _ price: String, qty: Int = 1) {
             let w = WishlistItem(); w.name = name; w.kind = kind; w.price = Decimal(string: price)!; w.quantity = qty; w.currency = "CAD"
+            w.taxPresetID = bcPresetID
             context.insert(w)
         }
         wish("9mm 115 gr FMJ, 500 rds", .ammo, "179.99")
