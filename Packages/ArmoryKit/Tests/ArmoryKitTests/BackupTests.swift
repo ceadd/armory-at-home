@@ -1,0 +1,183 @@
+import Foundation
+import SwiftData
+import Testing
+@testable import ArmoryKit
+
+private func tmpDir() -> URL {
+    let url = FileManager.default.temporaryDirectory.appending(path: "armory-tests-\(UUID().uuidString)")
+    try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    return url
+}
+
+private func randomData(_ count: Int) -> Data {
+    var rng = SystemRandomNumberGenerator()
+    var data = Data(count: count)
+    data.withUnsafeMutableBytes { buf in
+        let words = buf.bindMemory(to: UInt64.self)
+        for i in 0..<words.count { words[i] = rng.next() }
+    }
+    return data
+}
+
+@MainActor private struct Library {
+    var serials: [String] = []
+    var photoBytes: [Data] = []
+    var tripCost: Decimal = 0
+    var rounds: [Int] = []
+}
+
+/// A small library touching every model and relationship.
+@MainActor @discardableResult private func makeLibrary(_ ctx: ModelContext, photoSize: Int = 64) throws -> Library {
+    try ArmoryStore.seedTaxPresetsIfNeeded(ctx)
+    let nine = Caliber(); nine.name = "9mm"; nine.targetRounds = 500; nine.colorIndex = 3; ctx.insert(nine)
+    let ttwo = Caliber(); ttwo.name = ".22 LR"; ctx.insert(ttwo)
+    func lot(_ c: Caliber, _ n: Int, _ total: String, _ day: Double) {
+        let l = AmmoLot(); l.caliber = c; l.product = "Lot \(n)"; l.quantityPurchased = n; l.quantityRemaining = n
+        l.purchaseDate = Date(timeIntervalSince1970: 1_750_000_000 + day * 86400)
+        l.cost = try! TaxCalculator.breakdown(shelfPrice: d(total), currency: "CAD", homeCurrency: "CAD", exchangeRate: 1, taxes: bcTaxes)
+        ctx.insert(l)
+    }
+    lot(nine, 100, "33.33", 1); lot(nine, 80, "29.99", 2); lot(ttwo, 500, "61.15", 3)
+    var lib = Library()
+    var guns: [Firearm] = []
+    for (i, make) in ["Alpha", "Bravo"].enumerated() {
+        let g = Firearm(); g.make = make; g.model = "M\(i)"; g.serialNumber = "SN-\(i)-\(make)"
+        g.calibers = [i == 0 ? nine : ttwo]; g.estimatedValue = d("123.45"); g.classification = .restricted
+        g.cost = .plain(d("999.99"), currency: "CAD")
+        let photo = FileAttachment(); photo.kind = .photo; photo.filename = "p\(i).jpg"
+        let bytes = randomData(photoSize); photo.data = bytes
+        g.attachments = [photo]
+        ctx.insert(g); guns.append(g)
+        lib.serials.append(g.serialNumber); lib.photoBytes.append(bytes)
+    }
+    let scope = GearItem(); scope.name = "Scope"; scope.firearm = guns[0]; scope.cost = .plain(250, currency: "CAD"); ctx.insert(scope)
+    let wish = WishlistItem(); wish.name = "More 9mm"; wish.price = d("79.96"); ctx.insert(wish)
+    try ctx.save()
+    let trip = RangeTrip(); trip.location = "Club"; ctx.insert(trip)
+    try RangeTripEditor.save(trip, lines: [TripLine(firearm: guns[0], caliber: nine, rounds: 120)], in: ctx)
+    let adj = StockAdjustment(); adj.lot = ttwo.lots?.first; adj.delta = -5; adj.reason = "Dropped"; ctx.insert(adj)
+    try ctx.save()
+    lib.tripCost = trip.ammoCost
+    lib.rounds = [nine.roundsOnHand, ttwo.roundsOnHand].sorted()
+    return lib
+}
+
+@MainActor @Test func roundTripPreservesEverything() throws {
+    let src = try makeTestContext()
+    let lib = try makeLibrary(src)
+    let file = tmpDir().appending(path: "a.armorybackup")
+    let m = try BackupService.export(from: src, appVersion: "1.0.0", to: file)
+    #expect(m.counts["firearms"] == 2)
+    #expect(m.counts["attachments"] == 2)
+    #expect(m.formatVersion == 1)
+    #expect(try BackupService.readManifest(at: file) == m)
+
+    let dst = try makeTestContext()
+    _ = try BackupService.restore(from: file, into: dst, appVersion: "1.0.0", safetyBackupDirectory: tmpDir())
+    let guns = try dst.fetch(FetchDescriptor<Firearm>(sortBy: [SortDescriptor(\.make)]))
+    #expect(guns.map(\.serialNumber) == lib.serials)
+    #expect(guns.map { $0.photos.first?.data } == lib.photoBytes.map { Optional($0) })
+    #expect(guns[0].estimatedValue == d("123.45"))
+    #expect(guns[0].classification == .restricted)
+    #expect(guns[0].gear?.first?.name == "Scope")
+    #expect(guns[0].sortedCalibers.map(\.name) == ["9mm"])
+    let trip = try #require(try dst.fetch(FetchDescriptor<RangeTrip>()).first)
+    #expect(trip.ammoCost == lib.tripCost)
+    #expect(trip.entries?.first?.draws?.first?.lot != nil)
+    #expect(try dst.fetch(FetchDescriptor<Caliber>()).map(\.roundsOnHand).sorted() == lib.rounds)
+    let lot = try #require(try dst.fetch(FetchDescriptor<AmmoLot>(sortBy: [SortDescriptor(\.purchaseDate)])).first)
+    #expect(lot.cost?.taxLines.map(\.amount) == [d("1.67"), d("2.33")])
+    #expect(try dst.fetchCount(FetchDescriptor<StockAdjustment>()) == 1)
+    #expect(try dst.fetch(FetchDescriptor<WishlistItem>()).first?.price == d("79.96"))
+    #expect(try dst.fetchCount(FetchDescriptor<TaxPreset>()) == BuiltInTaxPresets.all.count)
+}
+
+@MainActor @Test func restoreTwiceNoDuplicates() throws {
+    let src = try makeTestContext()
+    try makeLibrary(src)
+    let file = tmpDir().appending(path: "a.armorybackup")
+    _ = try BackupService.export(from: src, appVersion: "1.0.0", to: file)
+    let dst = try makeTestContext()
+    _ = try BackupService.restore(from: file, into: dst, appVersion: "1.0.0", safetyBackupDirectory: tmpDir())
+    _ = try BackupService.restore(from: file, into: dst, appVersion: "1.0.0", safetyBackupDirectory: tmpDir())
+    #expect(try dst.fetchCount(FetchDescriptor<Firearm>()) == 2)
+    #expect(try dst.fetchCount(FetchDescriptor<AmmoLot>()) == 3)
+    #expect(try dst.fetchCount(FetchDescriptor<FileAttachment>()) == 2)
+    #expect(try dst.fetchCount(FetchDescriptor<TaxPreset>()) == BuiltInTaxPresets.all.count)
+}
+
+@MainActor @Test func corruptFileLeavesDataUntouched() throws {
+    let dst = try makeTestContext()
+    try makeLibrary(dst)
+    let bad = tmpDir().appending(path: "bad.armorybackup")
+    try Data("nope".utf8).write(to: bad)
+    #expect(throws: BackupError.notABackup) {
+        try BackupService.restore(from: bad, into: dst, appVersion: "1.0.0", safetyBackupDirectory: tmpDir())
+    }
+    #expect(try dst.fetchCount(FetchDescriptor<Firearm>()) == 2)
+}
+
+@MainActor @Test func newerFormatRejected() throws {
+    let dir = tmpDir()
+    let manifest = BackupManifest(formatVersion: 2, appVersion: "9.0.0", createdAt: .now, counts: [:])
+    let encoder = JSONEncoder()
+    encoder.dateEncodingStrategy = .iso8601
+    try encoder.encode(manifest).write(to: dir.appending(path: "manifest.json"))
+    try Data("{}".utf8).write(to: dir.appending(path: "data.json"))
+    let file = tmpDir().appending(path: "future.armorybackup")
+    try BackupArchive.write(directory: dir, to: file)
+    #expect(throws: BackupError.newerFormat(found: 2, supported: 1)) { try BackupService.readManifest(at: file) }
+}
+
+@MainActor @Test func safetyBackupWrittenBeforeRestore() throws {
+    let src = try makeTestContext()
+    let file = tmpDir().appending(path: "empty.armorybackup")
+    _ = try BackupService.export(from: src, appVersion: "1.0.0", to: file) // an empty library
+    let dst = try makeTestContext()
+    try makeLibrary(dst)
+    let safetyDir = tmpDir()
+    let url = try BackupService.restore(from: file, into: dst, appVersion: "1.0.0", safetyBackupDirectory: safetyDir)
+    #expect(FileManager.default.fileExists(atPath: url.path))
+    #expect(url.deletingLastPathComponent().standardizedFileURL == safetyDir.standardizedFileURL)
+    #expect(try BackupService.readManifest(at: url).counts["firearms"] == 2)
+    #expect(try dst.fetchCount(FetchDescriptor<Firearm>()) == 0)
+}
+
+@MainActor @Test func largeAttachmentRoundTrip() throws {
+    let src = try makeTestContext()
+    let lib = try makeLibrary(src, photoSize: 20 * 1024 * 1024)
+    let file = tmpDir().appending(path: "big.armorybackup")
+    _ = try BackupService.export(from: src, appVersion: "1.0.0", to: file)
+    let dst = try makeTestContext()
+    _ = try BackupService.restore(from: file, into: dst, appVersion: "1.0.0", safetyBackupDirectory: tmpDir())
+    let guns = try dst.fetch(FetchDescriptor<Firearm>(sortBy: [SortDescriptor(\.make)]))
+    #expect(guns[0].photos.first?.data == lib.photoBytes[0])
+}
+
+@Test func autoBackupDue() {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    #expect(AutoBackupPolicy.isDue(last: nil, frequency: .daily, now: now))
+    #expect(!AutoBackupPolicy.isDue(last: now - 23 * 3600, frequency: .daily, now: now))
+    #expect(AutoBackupPolicy.isDue(last: now - 25 * 3600, frequency: .daily, now: now))
+    #expect(!AutoBackupPolicy.isDue(last: now - 6 * 86400, frequency: .weekly, now: now))
+    #expect(AutoBackupPolicy.isDue(last: now - 8 * 86400, frequency: .weekly, now: now))
+}
+
+@Test func backupFileNameIsSortable() {
+    var cal = Calendar(identifier: .gregorian)
+    cal.timeZone = .current
+    let date = cal.date(from: DateComponents(year: 2026, month: 11, day: 27, hour: 9, minute: 30))!
+    #expect(AutoBackupPolicy.fileName(for: date) == "Armory Backup 2026-11-27 0930.armorybackup")
+}
+
+@Test func pruneKeepsNewest() throws {
+    let dir = tmpDir()
+    let start = Date(timeIntervalSince1970: 1_800_000_000)
+    let names = (0..<12).map { AutoBackupPolicy.fileName(for: start + Double($0) * 86400) }
+    for name in names { try Data().write(to: dir.appending(path: name)) }
+    try Data().write(to: dir.appending(path: "notes.txt"))
+    let removed = try AutoBackupPolicy.prune(directory: dir, keep: 10)
+    #expect(removed.map(\.lastPathComponent).sorted() == Array(names.prefix(2)))
+    #expect(FileManager.default.fileExists(atPath: dir.appending(path: "notes.txt").path))
+    #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path).count == 11)
+}
