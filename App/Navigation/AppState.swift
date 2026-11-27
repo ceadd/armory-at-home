@@ -1,0 +1,67 @@
+import ArmoryKit
+import Foundation
+import Observation
+
+/// What a purchase sheet starts with (Buy Again, Mark as Bought, screenshots).
+struct PurchasePrefill {
+    var caliberID: UUID?
+    var product = ""
+    var shelfPrice: Decimal?
+    var currency: String?
+    var taxPresetID: UUID?
+    var boxes: Int?
+    var roundsPerBox: Int?
+    /// When set, this wishlist item is removed once the purchase is saved.
+    var wishlistItemID: UUID?
+}
+
+enum ActiveSheet: Identifiable {
+    case editFirearm(UUID?)
+    case purchase(PurchaseKind, PurchasePrefill?)
+    case rangeTrip(UUID?)
+    case wishlistItem(UUID?)
+    case caliberEditor(UUID?)
+    case adjustCount(UUID)
+
+    var id: String {
+        switch self {
+        case let .editFirearm(id): "firearm-\(id?.uuidString ?? "new")"
+        case let .purchase(kind, _): "purchase-\(kind.rawValue)"
+        case let .rangeTrip(id): "trip-\(id?.uuidString ?? "new")"
+        case let .wishlistItem(id): "wish-\(id?.uuidString ?? "new")"
+        case let .caliberEditor(id): "caliber-\(id?.uuidString ?? "new")"
+        case let .adjustCount(id): "adjust-\(id.uuidString)"
+        }
+    }
+}
+
+@MainActor @Observable final class AppState {
+    var selection: SidebarItem? = .overview
+    var searchText = ""
+    var sheet: ActiveSheet?
+    var selectedFirearmID: UUID?
+    var selectedLotID: UUID?
+    var selectedTripID: UUID?
+    var focusSearchToken = 0
+
+    /// ⌘N: add whatever fits the section being looked at.
+    func addForCurrentSection() {
+        switch selection {
+        case .firearms, .overview, nil: sheet = .editFirearm(nil)
+        case .ammunition, .purchases: sheet = .purchase(.ammo, nil)
+        case let .caliber(id): sheet = .purchase(.ammo, PurchasePrefill(caliberID: id))
+        case .rangeTrips: sheet = .rangeTrip(nil)
+        case .wishlist: sheet = .wishlistItem(nil)
+        }
+    }
+
+    func show(firearm id: UUID) {
+        selection = .firearms
+        selectedFirearmID = id
+    }
+
+    func show(lot id: UUID) {
+        selection = .ammunition
+        selectedLotID = id
+    }
+}

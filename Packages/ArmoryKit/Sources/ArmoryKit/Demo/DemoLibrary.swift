@@ -15,10 +15,10 @@ import SwiftData
             let c = Caliber(); c.name = name; c.targetRounds = target; c.colorIndex = color; c.createdAt = daysAgo(400)
             context.insert(c); return c
         }
-        let lr22 = caliber(".22 LR", 2000, 0)
-        let ga12 = caliber("12 GA", 250, 1)
-        let x39 = caliber("7.62×39", 800, 2)
-        let win308 = caliber(".308 Win", 200, 3)
+        let lr22 = caliber(".22 LR", 1500, 0)
+        let ga12 = caliber("12 GA", 150, 1)
+        let x39 = caliber("7.62×39", 600, 2)
+        let win308 = caliber(".308 Win", 100, 3)
         let brit303 = caliber(".303 British", 100, 4)
         let mm9 = caliber("9mm", 500, 5)
 

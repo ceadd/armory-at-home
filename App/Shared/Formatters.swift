@@ -1,0 +1,34 @@
+import ArmoryKit
+import Foundation
+
+enum Formatters {
+    static func money(_ value: Decimal, currency: String) -> String {
+        value.formatted(.currency(code: currency).precision(.fractionLength(2)))
+    }
+
+    /// Whole-dollar style for big summary numbers ("$6,750").
+    static func moneyShort(_ value: Decimal, currency: String) -> String {
+        value.formatted(.currency(code: currency).precision(.fractionLength(0)))
+    }
+
+    static func perRound(_ value: Decimal, currency: String) -> String {
+        value.formatted(.currency(code: currency).precision(.fractionLength(2)))
+    }
+
+    static func rounds(_ n: Int) -> String { n.formatted(.number) }
+
+    static func signedMoney(_ value: Decimal, currency: String) -> String {
+        let text = money(abs(value), currency: currency)
+        return value < 0 ? "−\(text)" : "+\(text)"
+    }
+
+    static func plainNumber(_ value: Decimal) -> String {
+        NSDecimalNumber(decimal: value).description(withLocale: Locale.current)
+    }
+
+    static func percent(_ rate: Decimal) -> String {
+        (rate * 100).formatted(.number.precision(.fractionLength(0...3))) + "%"
+    }
+}
+
+private func abs(_ d: Decimal) -> Decimal { d < 0 ? -d : d }

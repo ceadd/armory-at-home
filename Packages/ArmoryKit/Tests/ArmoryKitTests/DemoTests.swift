@@ -14,7 +14,8 @@ import Testing
     #expect(s.calibers.count == 6)
     #expect(s.roundsOnHand == 3025)
     #expect(s.classificationCounts[.restricted] == 1)
-    #expect(s.attention.contains { if case .belowTarget(_, "9mm", 180, 500) = $0 { true } else { false } })
+    let below = s.attention.compactMap { if case let .belowTarget(_, name, _, _) = $0 { name } else { nil } }
+    #expect(below == [".303 British", "9mm"])
     #expect(s.attention.contains { if case .missingReceipt(_, "Remington 870 Express") = $0 { true } else { false } })
     #expect(s.attention.filter { if case .staleValue = $0 { true } else { false } }.count == 2)
     #expect(try ctx.fetchCount(FetchDescriptor<RangeTrip>()) == 2)
