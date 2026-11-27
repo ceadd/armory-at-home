@@ -1,0 +1,15 @@
+# Changelog
+
+## 1.0.0
+
+First release.
+
+- Overview with collection value, rounds on hand, ammo value, stock by caliber and a Needs attention list.
+- Firearms with serial numbers, classification, cost and estimated value, photos, receipts and round counts.
+- Ammunition tracked per purchase with exact cost per round, grouped by caliber with stock targets.
+- Purchase entry that works out GST, PST, HST and QST and converts US-dollar prices.
+- Range trips that take rounds from the oldest boxes first and record the cost of each trip.
+- Purchases history with totals by year and kind.
+- Wishlist with after-tax totals.
+- Backup and restore to a single file, plus optional automatic backups.
+- Update check against GitHub releases.

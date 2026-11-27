@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - name: Test core logic
+        run: swift test --package-path Packages/ArmoryKit
+      - name: Build app
+        run: |
+          xcodebuild -project ArmoryAtHome.xcodeproj -scheme ArmoryAtHome -configuration Release \
+            -destination 'platform=macOS,arch=arm64' -derivedDataPath build build CODE_SIGNING_ALLOWED=NO
