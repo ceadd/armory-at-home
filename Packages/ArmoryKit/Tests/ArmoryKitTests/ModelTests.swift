@@ -95,3 +95,34 @@ let bcTaxes = [TaxComponent(label: "GST", rate: d("0.05")), TaxComponent(label: 
     try ctx.save()
     #expect(try ctx.fetchCount(FetchDescriptor<FileAttachment>()) == 0)
 }
+
+@MainActor @Test func usedBeforeTrackingKeepsCostPerRound() throws {
+    let ctx = try makeTestContext()
+    let lot = AmmoLot()
+    lot.product = "Old box"
+    lot.quantityPurchased = 200
+    lot.quantityRemaining = 200
+    lot.cost = try TaxCalculator.breakdown(shelfPrice: d("79.96"), currency: "CAD", homeCurrency: "CAD", exchangeRate: 1, taxes: bcTaxes)
+    ctx.insert(lot)
+    try lot.markUsedBeforeTracking(remaining: 120, in: ctx)
+    #expect(lot.quantityRemaining == 120)
+    #expect(lot.roundsUsed == 80)
+    #expect(lot.costPerRound == d("0.4478"))       // still the whole purchase ÷ 200
+    #expect(lot.remainingValue == d("53.74"))       // 120 × 0.4478
+    #expect(lot.adjustments?.count == 1)
+    #expect(lot.adjustments?.first?.delta == -80)
+    #expect(lot.adjustments?.first?.reason == AmmoLot.usedBeforeTrackingReason)
+}
+
+@MainActor @Test func usedBeforeTrackingRejectsBadCounts() throws {
+    let ctx = try makeTestContext()
+    let lot = AmmoLot()
+    lot.quantityPurchased = 100
+    lot.quantityRemaining = 100
+    ctx.insert(lot)
+    #expect(throws: ModelError.invalidRemaining(max: 100)) { try lot.markUsedBeforeTracking(remaining: 150, in: ctx) }
+    #expect(throws: ModelError.invalidRemaining(max: 100)) { try lot.markUsedBeforeTracking(remaining: -1, in: ctx) }
+    try lot.markUsedBeforeTracking(remaining: 100, in: ctx) // nothing used: no adjustment
+    #expect((lot.adjustments ?? []).isEmpty)
+    #expect(lot.quantityRemaining == 100)
+}

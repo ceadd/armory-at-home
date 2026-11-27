@@ -81,4 +81,5 @@ public enum WishlistKind: String, CaseIterable, Codable, Sendable, Identifiable 
 
 public enum ModelError: Error, Equatable {
     case quantityBelowUsed(used: Int)
+    case invalidRemaining(max: Int)
 }

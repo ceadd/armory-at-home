@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- When logging ammo, you can now say some of it was already used before you started tracking. Enter how many rounds are left; cost per round still counts everything you paid for.
+
 ## 1.0.0
 
 First release.

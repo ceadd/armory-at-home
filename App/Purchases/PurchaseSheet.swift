@@ -25,6 +25,8 @@ struct PurchaseSheet: View {
     @State private var ammoType: AmmoType = .fmj
     @State private var boxesText = "1"
     @State private var perBoxText = "50"
+    @State private var partlyUsed = false
+    @State private var leftText = ""
     @State private var gearName = ""
     @State private var gearCategory = ""
     @State private var gearFirearmID: UUID?
@@ -55,6 +57,12 @@ struct PurchaseSheet: View {
         guard let b = boxes, let p = perBox, b > 0, p > 0 else { return nil }
         return b * p
     }
+    /// Rounds still on hand for a new purchase that was partly used before it was added.
+    private var roundsLeft: Int? {
+        guard kind == .ammo, !isEditing, partlyUsed else { return quantity }
+        guard let q = quantity, let n = Int(leftText.trimmingCharacters(in: .whitespaces)), n >= 0, n <= q else { return nil }
+        return n
+    }
     private var costResult: CostEntry.Result { cost.evaluate(home: home, presets: presets, required: true) }
     private var selectedCaliber: Caliber? { allCalibers.first { $0.id == caliberID } }
     private var caliberLocked: Bool { !(editingLot?.canChangeCaliber ?? true) }
@@ -62,7 +70,7 @@ struct PurchaseSheet: View {
     private var canSave: Bool {
         guard costResult.isValid, costResult.breakdown != nil || (isEditing && cost == initialCost) else { return false }
         switch kind {
-        case .ammo: return selectedCaliber != nil && quantity != nil
+        case .ammo: return selectedCaliber != nil && quantity != nil && roundsLeft != nil
         case .gear: return !gearName.trimmingCharacters(in: .whitespaces).isEmpty
         case .firearm: return false
         }
@@ -136,6 +144,19 @@ struct PurchaseSheet: View {
                     if quantity == nil {
                         Text("Enter whole numbers above 0 (for a loose count, use 1 box × the number of rounds).").font(.caption).foregroundStyle(.red)
                     }
+                    if !isEditing {
+                        Toggle("Some of this has already been used", isOn: $partlyUsed)
+                            .onChange(of: partlyUsed) { _, on in if on && leftText.isEmpty, let q = quantity { leftText = "\(q)" } }
+                        if partlyUsed {
+                            TextField("Rounds left now", text: $leftText, prompt: Text("Count what's left"))
+                            if let q = quantity, let left = roundsLeft {
+                                Text("\(Formatters.rounds(q - left)) already used. Cost per round still counts all \(Formatters.rounds(q)) rounds you paid for.")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            } else if let q = quantity {
+                                Text("Enter a whole number from 0 to \(Formatters.rounds(q)).").font(.caption).foregroundStyle(.red)
+                            }
+                        }
+                    }
                 }
             } else {
                 Section("Gear") {
@@ -179,7 +200,7 @@ struct PurchaseSheet: View {
             let rounds = others.reduce(0) { $0 + $1.quantityRemaining }
             let value = others.reduce(Decimal(0)) { $0 + $1.remainingValue }
             avg = rounds > 0 ? value / Decimal(rounds) : nil
-            let added = isEditing ? 0 : q
+            let added = isEditing ? 0 : (roundsLeft ?? q)
             after = (c.roundsOnHand + added, added, c.targetRounds)
         }
         return PurchaseSummaryPanel(breakdown: b, currency: home, perRound: perRound, caliberName: selectedCaliber?.name,
@@ -271,7 +292,10 @@ struct PurchaseSheet: View {
             lot.notes = notes
             if let breakdown { lot.cost = breakdown }
             for a in pending { context.insert(a); a.lot = lot }
-            if !isEditing { state.selectedLotID = lot.id }
+            if !isEditing {
+                if partlyUsed, let left = roundsLeft { try? lot.markUsedBeforeTracking(remaining: left, in: context) }
+                state.selectedLotID = lot.id
+            }
         case .gear:
             let g = editingGear ?? GearItem()
             if editingGear == nil { context.insert(g) }
