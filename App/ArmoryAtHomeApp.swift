@@ -25,6 +25,7 @@ struct ArmoryAtHomeApp: App {
             RootView()
                 .frame(minWidth: 980, minHeight: 620)
                 .environment(state)
+                .preferredColorScheme(LaunchOptions.current.appearance)
         }
         .defaultSize(width: LaunchOptions.current.screenshotRoute == nil ? 1280 : 1440,
                      height: LaunchOptions.current.screenshotRoute == nil ? 820 : 900)

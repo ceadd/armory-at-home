@@ -17,8 +17,8 @@ enum Formatters {
 
     static func rounds(_ n: Int) -> String { n.formatted(.number) }
 
-    static func signedMoney(_ value: Decimal, currency: String) -> String {
-        let text = money(abs(value), currency: currency)
+    static func signedMoney(_ value: Decimal, currency: String, short: Bool = false) -> String {
+        let text = short ? moneyShort(abs(value), currency: currency) : money(abs(value), currency: currency)
         return value < 0 ? "−\(text)" : "+\(text)"
     }
 

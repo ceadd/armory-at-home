@@ -5,10 +5,11 @@ import SwiftUI
 struct SidebarView: View {
     @Environment(AppState.self) private var state
     @Environment(\.modelContext) private var context
-    @Query(sort: \Caliber.name) private var calibers: [Caliber]
+    @Query private var allCalibers: [Caliber]
     @Query private var firearms: [Firearm]
     @Query private var wishlist: [WishlistItem]
     @State private var caliberToDelete: Caliber?
+    private var calibers: [Caliber] { allCalibers.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
     @State private var blockedMessage: String?
 
     var body: some View {

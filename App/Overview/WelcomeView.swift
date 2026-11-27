@@ -22,7 +22,7 @@ struct WelcomeView: View {
             HStack(spacing: 14) {
                 welcomeButton("Add a Firearm", systemImage: "scope") { state.sheet = .editFirearm(nil) }
                 welcomeButton("Log Ammo", systemImage: "shippingbox") { state.sheet = .purchase(.ammo, nil) }
-                welcomeButton("Set Up Calibers", systemImage: "circle.grid.2x1") { state.sheet = .caliberEditor(nil) }
+                welcomeButton("Set Up Calibers", systemImage: "tag") { state.sheet = .caliberEditor(nil) }
             }
             Label("Your data stays on this Mac. Use File › Back Up… to keep a copy somewhere safe.", systemImage: "lock")
                 .font(.callout)

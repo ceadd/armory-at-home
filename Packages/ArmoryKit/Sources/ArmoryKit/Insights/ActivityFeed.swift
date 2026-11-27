@@ -18,7 +18,7 @@ public enum ActivityFeed {
         }
         items += lots.map {
             ActivityItem(id: $0.id, date: $0.purchaseDate,
-                         title: "Purchased \($0.caliber?.name ?? "ammo") · \($0.quantityPurchased) rds",
+                         title: "Purchased \($0.caliber?.name ?? "ammo") · \($0.quantityPurchased.formatted()) rds",
                          detail: $0.product, roundsDelta: $0.quantityPurchased)
         }
         items += trips.map { trip in

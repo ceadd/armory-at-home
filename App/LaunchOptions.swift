@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 enum ScreenshotRoute: String {
     case overview, firearm, ammo, purchases, purchaseSheet, rangeTripSheet
@@ -8,6 +8,8 @@ enum ScreenshotRoute: String {
 struct LaunchOptions {
     let demo: Bool
     let screenshotRoute: ScreenshotRoute?
+    /// `-appearance light|dark` forces a color scheme (README screenshots).
+    let appearance: ColorScheme?
 
     static let current: LaunchOptions = {
         let args = ProcessInfo.processInfo.arguments
@@ -15,6 +17,10 @@ struct LaunchOptions {
         if let i = args.firstIndex(of: "-screenshotRoute"), i + 1 < args.count {
             route = ScreenshotRoute(rawValue: args[i + 1])
         }
-        return LaunchOptions(demo: args.contains("-demo"), screenshotRoute: route)
+        var appearance: ColorScheme?
+        if let i = args.firstIndex(of: "-appearance"), i + 1 < args.count {
+            appearance = args[i + 1] == "dark" ? .dark : (args[i + 1] == "light" ? .light : nil)
+        }
+        return LaunchOptions(demo: args.contains("-demo"), screenshotRoute: route, appearance: appearance)
     }()
 }
