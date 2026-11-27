@@ -1,3 +1,4 @@
+import AppKit
 import ArmoryKit
 import SwiftData
 import SwiftUI
@@ -86,6 +87,14 @@ struct RootView: View {
     private func applyScreenshotRoute() {
         guard !routed, let route = LaunchOptions.current.screenshotRoute else { return }
         routed = true
+        DispatchQueue.main.async {
+            if let window = NSApp.windows.first(where: { $0.identifier?.rawValue.contains("main") == true }) ?? NSApp.mainWindow {
+                window.setContentSize(NSSize(width: 1440, height: 900))
+                window.center()
+                NSApp.activate()
+                window.makeKeyAndOrderFront(nil)
+            }
+        }
         switch route {
         case .overview:
             state.selection = .overview
