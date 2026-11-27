@@ -11,7 +11,9 @@
 		04B2974222FFB013B7775908 /* StockBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97170C32876650F2D627325F /* StockBar.swift */; };
 		0695E2A1830C08FB52396135 /* LaunchOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45ACFFBA1A18F5075DAD4711 /* LaunchOptions.swift */; };
 		06DE5C4DBF6989DF5809EEDC /* PurchaseSummaryPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E82C12765D67DA4C8C9498F2 /* PurchaseSummaryPanel.swift */; };
+		14EDCC4844BE6FAA95704564 /* BackupController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0991CF2DBF221F18FD77DB8 /* BackupController.swift */; };
 		164C2E86F56A7B80359BEFF6 /* AttentionList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9766731C20BA7A64F801A6CB /* AttentionList.swift */; };
+		1E60FC732F98B5846631021C /* UpdateController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD4B865EE8848E0C5E9107EC /* UpdateController.swift */; };
 		2630643D27EFA756E96575D1 /* ActivityList.swift in Sources */ = {isa = PBXBuildFile; fileRef = E302D14843D6C3F58637810D /* ActivityList.swift */; };
 		2661FA0F9F863C8ACB539E20 /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DE613EF1BDD6CED06D9E613 /* SidebarView.swift */; };
 		270591A61703785339F0B715 /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 284BB6360835C39ED43EC9BA /* AboutView.swift */; };
@@ -27,10 +29,12 @@
 		49D8BAEE9F5F75B39D45A125 /* RangeTripsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13DCBCDD8B483111F42EE1A9 /* RangeTripsSection.swift */; };
 		68B271D08EC399FCB705A061 /* WishlistItemSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 196FA3DD676A3F16A66732E8 /* WishlistItemSheet.swift */; };
 		69BAE87A28B3198E85E75F91 /* PurchasesListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E40E9DCA1CAF31014DBCE74 /* PurchasesListView.swift */; };
+		6FE9AFFD9263B1F89E698F78 /* UpdateSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DDE1212EC4FDF2B21EFC141 /* UpdateSheet.swift */; };
 		70A58B4CB09F531E8D881673 /* SidebarItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F725FEC109FC0620F4DF6F8 /* SidebarItem.swift */; };
 		713E16A7317B47E341CE6EEC /* ArmoryKit in Frameworks */ = {isa = PBXBuildFile; productRef = 0FF1EA9A2299856CA54895F4 /* ArmoryKit */; };
 		773F52F2BA1447350FD7E799 /* ArmoryAtHomeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E1691436EED4A5FB6780853 /* ArmoryAtHomeApp.swift */; };
 		77780B512CEC2063866F015E /* StatCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D47929B199B41E78E2AF1699 /* StatCard.swift */; };
+		7D3CE7083961D1BFD6606399 /* AutoBackupController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45EE62A6B17418B1204990FF /* AutoBackupController.swift */; };
 		7ED6C9D3A443D9B9192A1CC0 /* AmmoSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66753AEBF7EA83A9EBCB4417 /* AmmoSection.swift */; };
 		83812610B121BE80976E7784 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73F16C9B7F441FA94040B19B /* AppState.swift */; };
 		86B318D097ED9A7548058494 /* OverviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEB8D4FAC1245F3D49F63085 /* OverviewView.swift */; };
@@ -65,10 +69,12 @@
 		3341D1E0F16AC38835FE5A3B /* CaliberPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaliberPalette.swift; sourceTree = "<group>"; };
 		3CC07D3336A78FFECEDD977E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		45ACFFBA1A18F5075DAD4711 /* LaunchOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchOptions.swift; sourceTree = "<group>"; };
+		45EE62A6B17418B1204990FF /* AutoBackupController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoBackupController.swift; sourceTree = "<group>"; };
 		4FAE26EA92482382E9EDB523 /* LotDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LotDetailView.swift; sourceTree = "<group>"; };
 		53515AB66DBB7BC0F3C23F84 /* ArmoryKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ArmoryKit; path = Packages/ArmoryKit; sourceTree = SOURCE_ROOT; };
 		66753AEBF7EA83A9EBCB4417 /* AmmoSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmmoSection.swift; sourceTree = "<group>"; };
 		6B5BFE003603EA3B769D41ED /* SerialNumberRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SerialNumberRow.swift; sourceTree = "<group>"; };
+		6DDE1212EC4FDF2B21EFC141 /* UpdateSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateSheet.swift; sourceTree = "<group>"; };
 		6F725FEC109FC0620F4DF6F8 /* SidebarItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarItem.swift; sourceTree = "<group>"; };
 		71961B6AA36DEB61CE04FBA5 /* CostEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CostEntry.swift; sourceTree = "<group>"; };
 		73F16C9B7F441FA94040B19B /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
@@ -80,12 +86,14 @@
 		97170C32876650F2D627325F /* StockBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StockBar.swift; sourceTree = "<group>"; };
 		9766731C20BA7A64F801A6CB /* AttentionList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttentionList.swift; sourceTree = "<group>"; };
 		9C6C188B4D1881FEFD8FD337 /* WishlistView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WishlistView.swift; sourceTree = "<group>"; };
+		AD4B865EE8848E0C5E9107EC /* UpdateController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateController.swift; sourceTree = "<group>"; };
 		B2F0CB568B07DA039A0F0552 /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
 		B3F5660B45015DD897BDBD58 /* Card.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Card.swift; sourceTree = "<group>"; };
 		B4610D829FC2BB6A02EC561E /* ArmoryAtHome.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ArmoryAtHome.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B771918D8CD25E6B3BCAA253 /* Formatters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Formatters.swift; sourceTree = "<group>"; };
 		BA0A810EC567C36033FE62A3 /* FirearmDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirearmDetailView.swift; sourceTree = "<group>"; };
 		BEB8D4FAC1245F3D49F63085 /* OverviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverviewView.swift; sourceTree = "<group>"; };
+		C797FFDE3CB296295C208EA0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		CA61516616005F24E222C072 /* SettingsKeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsKeys.swift; sourceTree = "<group>"; };
 		CC810D021EBC8D38E20BF0DC /* ArmoryAtHome.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ArmoryAtHome.entitlements; sourceTree = "<group>"; };
 		CF48FAC553C0307AF02AEA73 /* FirearmEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirearmEditorSheet.swift; sourceTree = "<group>"; };
@@ -98,6 +106,7 @@
 		E6EB987CC978555B74A6CE76 /* CaliberStockRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaliberStockRow.swift; sourceTree = "<group>"; };
 		E82C12765D67DA4C8C9498F2 /* PurchaseSummaryPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseSummaryPanel.swift; sourceTree = "<group>"; };
 		E88B9FC4B96D2FEFC8B0FA85 /* CaliberEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaliberEditorSheet.swift; sourceTree = "<group>"; };
+		F0991CF2DBF221F18FD77DB8 /* BackupController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -202,9 +211,11 @@
 				CC810D021EBC8D38E20BF0DC /* ArmoryAtHome.entitlements */,
 				1E1691436EED4A5FB6780853 /* ArmoryAtHomeApp.swift */,
 				3CC07D3336A78FFECEDD977E /* Assets.xcassets */,
+				C797FFDE3CB296295C208EA0 /* Info.plist */,
 				45ACFFBA1A18F5075DAD4711 /* LaunchOptions.swift */,
 				F4BA145D8AD917820A50C404 /* About */,
 				2DFE16232F934D3691958ADD /* Ammo */,
+				AB8E2044C5DDE7D94FAC9706 /* Backup */,
 				608AF47847A2ECF5F1B3F607 /* Firearms */,
 				3C5A947591DEF8D489249F18 /* Navigation */,
 				FAB7D88ACDAE81B3B18C3068 /* Overview */,
@@ -212,9 +223,28 @@
 				CEA28B11C067645DC799D984 /* RangeTrips */,
 				43F3F0671859AE7C7E8886CD /* Settings */,
 				5434DE9657CF96153181AFC7 /* Shared */,
+				B92B5198382227AA3A5EEF9A /* Updates */,
 				96A148D00B86BF3C9C65BE48 /* Wishlist */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		AB8E2044C5DDE7D94FAC9706 /* Backup */ = {
+			isa = PBXGroup;
+			children = (
+				45EE62A6B17418B1204990FF /* AutoBackupController.swift */,
+				F0991CF2DBF221F18FD77DB8 /* BackupController.swift */,
+			);
+			path = Backup;
+			sourceTree = "<group>";
+		};
+		B92B5198382227AA3A5EEF9A /* Updates */ = {
+			isa = PBXGroup;
+			children = (
+				AD4B865EE8848E0C5E9107EC /* UpdateController.swift */,
+				6DDE1212EC4FDF2B21EFC141 /* UpdateSheet.swift */,
+			);
+			path = Updates;
 			sourceTree = "<group>";
 		};
 		BCCB677588A56C4B1BB6A3CB /* Purchases */ = {
@@ -353,6 +383,8 @@
 				CE5430739F63BFE4C0FBFBC9 /* AttachmentStrip.swift in Sources */,
 				D6D1BED55C22675A7BAA7250 /* Attachments.swift in Sources */,
 				164C2E86F56A7B80359BEFF6 /* AttentionList.swift in Sources */,
+				7D3CE7083961D1BFD6606399 /* AutoBackupController.swift in Sources */,
+				14EDCC4844BE6FAA95704564 /* BackupController.swift in Sources */,
 				8C666C57BB526E69FBC5785C /* CaliberDetailView.swift in Sources */,
 				294831F60B2BD67A4C6889A8 /* CaliberEditorSheet.swift in Sources */,
 				45F963D6E2455D2026ED0DE6 /* CaliberPalette.swift in Sources */,
@@ -381,6 +413,8 @@
 				2661FA0F9F863C8ACB539E20 /* SidebarView.swift in Sources */,
 				77780B512CEC2063866F015E /* StatCard.swift in Sources */,
 				04B2974222FFB013B7775908 /* StockBar.swift in Sources */,
+				1E60FC732F98B5846631021C /* UpdateController.swift in Sources */,
+				6FE9AFFD9263B1F89E698F78 /* UpdateSheet.swift in Sources */,
 				3DB66C9E9E96C91D6A61AD16 /* WelcomeView.swift in Sources */,
 				68B271D08EC399FCB705A061 /* WishlistItemSheet.swift in Sources */,
 				2E18B87D8127586B182B0FE7 /* WishlistView.swift in Sources */,
@@ -462,6 +496,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Armory At Home";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Made by CEADD";
@@ -491,6 +526,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = App/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Armory At Home";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Made by CEADD";

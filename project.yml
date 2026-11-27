@@ -20,6 +20,15 @@ targets:
       - path: App
     dependencies:
       - package: ArmoryKit
+    info:
+      path: App/Info.plist
+      properties:
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.ceadd.armorybackup
+            UTTypeDescription: Armory At Home Backup
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [armorybackup]
     settings:
       base:
         PRODUCT_NAME: Armory At Home

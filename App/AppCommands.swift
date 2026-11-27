@@ -1,13 +1,23 @@
 import ArmoryKit
+import SwiftData
 import SwiftUI
 
 struct AppCommands: Commands {
     let state: AppState
+    let container: ModelContainer
+    let updates: UpdateController
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button("About Armory At Home") { openWindow(id: "about") }
+            Button("Check for Updates…") { Task { await updates.check(userInitiated: true) } }
+        }
+        CommandGroup(after: .saveItem) {
+            Divider()
+            Button("Back Up…") { BackupController.backUp(context: container.mainContext) }
+                .keyboardShortcut("b", modifiers: [.command, .shift])
+            Button("Restore from Backup…") { BackupController.restore(context: container.mainContext) }
         }
         CommandGroup(replacing: .newItem) {
             Button("New…") { state.addForCurrentSection() }

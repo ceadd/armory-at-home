@@ -4,6 +4,7 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AppState.self) private var state
+    @Environment(UpdateController.self) private var updates
     @FocusState private var searchFocused: Bool
     @Query private var firearms: [Firearm]
     @Query private var lots: [AmmoLot]
@@ -28,6 +29,9 @@ struct RootView: View {
             sheetView(sheet)
         }
         .onAppear(perform: applyScreenshotRoute)
+        .sheet(item: Binding(get: { updates.available }, set: { updates.available = $0 })) { info in
+            UpdateSheet(info: info)
+        }
     }
 
     @ViewBuilder private var detail: some View {
