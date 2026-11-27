@@ -1,0 +1,13 @@
+{
+  "url": "https://api.github.com/repos/ceadd/armory-at-home/releases/1",
+  "html_url": "https://github.com/ceadd/armory-at-home/releases/tag/v1.1.0",
+  "tag_name": "v1.1.0",
+  "name": "Armory At Home 1.1.0",
+  "draft": false,
+  "prerelease": false,
+  "body": "- Faster overview\n- Fixed a rounding issue",
+  "assets": [
+    { "name": "source.zip", "browser_download_url": "https://github.com/ceadd/armory-at-home/releases/download/v1.1.0/source.zip" },
+    { "name": "ArmoryAtHome-1.1.0.dmg", "browser_download_url": "https://github.com/ceadd/armory-at-home/releases/download/v1.1.0/ArmoryAtHome-1.1.0.dmg" }
+  ]
+}

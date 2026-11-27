@@ -11,7 +11,8 @@ let package = Package(
         .target(name: "ArmoryKit"),
         .testTarget(
             name: "ArmoryKitTests",
-            dependencies: ["ArmoryKit"]
+            dependencies: ["ArmoryKit"],
+            resources: [.copy("Fixtures")]
         )
     ]
 )
