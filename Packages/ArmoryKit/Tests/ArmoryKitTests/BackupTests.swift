@@ -181,3 +181,82 @@ private func randomData(_ count: Int) -> Data {
     #expect(FileManager.default.fileExists(atPath: dir.appending(path: "notes.txt").path))
     #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path).count == 11)
 }
+
+// MARK: Review fixes
+
+@Test func failedWriteKeepsExistingBackup() throws {
+    let dir = tmpDir()
+    let src = tmpDir()
+    try Data("{}".utf8).write(to: src.appending(path: "manifest.json"))
+    let file = dir.appending(path: "keep.armorybackup")
+    try Data("old backup".utf8).write(to: file)
+    #expect(throws: BackupError.self) {
+        try BackupArchive.writeAtomically(directory: src, to: file) { _ in throw BackupError.corrupt("injected") }
+    }
+    #expect(try Data(contentsOf: file) == Data("old backup".utf8))
+    #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path) == ["keep.armorybackup"])
+}
+
+@Test(arguments: [("../../Library/evil.store", "evil.store"), ("receipt.pdf", "receipt.pdf"), ("a/b/c.jpg", "c.jpg"),
+                  ("..", "Attachment"), ("", "Attachment"), ("..\\..\\x.pdf", "x.pdf")])
+func safeFilenames(input: String, expected: String) {
+    #expect(FileAttachment.safeFilename(input) == expected)
+}
+
+@MainActor @Test func restoreSanitizesFilenames() throws {
+    let src = try makeTestContext()
+    try makeLibrary(src)
+    let photo = try #require(try src.fetch(FetchDescriptor<FileAttachment>()).first)
+    photo.filename = "../../Library/Application Support/evil.store"
+    try src.save()
+    let file = tmpDir().appending(path: "a.armorybackup")
+    _ = try BackupService.export(from: src, appVersion: "1.0.0", to: file)
+    let dst = try makeTestContext()
+    _ = try BackupService.restore(from: file, into: dst, appVersion: "1.0.0", safetyBackupDirectory: tmpDir())
+    let names = try dst.fetch(FetchDescriptor<FileAttachment>()).map(\.filename)
+    #expect(names.contains("evil.store"))
+    #expect(!names.contains { $0.contains("/") || $0.contains("..") })
+}
+
+@Test func pruneIgnoresManualBackups() throws {
+    let dir = tmpDir()
+    let start = Date(timeIntervalSince1970: 1_800_000_000)
+    let manual = AutoBackupPolicy.manualFileName(for: start)
+    #expect(manual != AutoBackupPolicy.fileName(for: start))
+    try Data().write(to: dir.appending(path: manual))
+    for i in 1...3 { try Data().write(to: dir.appending(path: AutoBackupPolicy.fileName(for: start + Double(i) * 86400))) }
+    try AutoBackupPolicy.prune(directory: dir, keep: 1)
+    #expect(FileManager.default.fileExists(atPath: dir.appending(path: manual).path))
+}
+
+private func footprint() -> Int {
+    var info = task_vm_info_data_t()
+    var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+    let kr = withUnsafeMutablePointer(to: &info) {
+        $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) }
+    }
+    return kr == KERN_SUCCESS ? Int(info.phys_footprint) : 0
+}
+
+@Test func exportKeepsMemoryBounded() throws {
+    let storeURL = tmpDir().appending(path: "big.store")
+    do {
+        let container = try ArmoryStore.makeContainer(url: storeURL)
+        for batch in 0..<5 {
+            let ctx = ModelContext(container)
+            let g = Firearm(); g.make = "Batch \(batch)"; ctx.insert(g)
+            for _ in 0..<5 {
+                let a = FileAttachment(); a.kind = .photo; a.filename = "p.jpg"; a.data = randomData(12 * 1024 * 1024)
+                ctx.insert(a); a.firearm = g
+            }
+            try ctx.save()
+        }
+    }
+    let container = try ArmoryStore.makeContainer(url: storeURL)
+    let before = footprint()
+    let file = tmpDir().appending(path: "big.armorybackup")
+    let m = try BackupExporter.export(container: container, appVersion: "1.0.0", to: file)
+    let after = footprint()
+    #expect(m.counts["attachments"] == 25)
+    #expect(after - before < 150 * 1024 * 1024, "export kept \((after - before) / 1_048_576) MB after returning (300 MB of photos)")
+}

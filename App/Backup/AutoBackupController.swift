@@ -25,13 +25,17 @@ import SwiftData
         let freq = BackupFrequency(rawValue: d.string(forKey: SettingsKeys.autoBackupFrequency) ?? "") ?? .weekly
         let lastTime = d.double(forKey: SettingsKeys.lastAutoBackup)
         let last = lastTime > 0 ? Date(timeIntervalSince1970: lastTime) : nil
-        guard AutoBackupPolicy.isDue(last: last, frequency: freq, now: .now) else { return }
-        _ = runNow()
+        guard AutoBackupPolicy.isDue(last: last, frequency: freq, now: .now), !running else { return }
+        Task { await runNow() }
     }
 
-    /// Backs up into the chosen folder now. Returns an error message, or nil on success.
+    private var running = false
+
+    /// Backs up into the chosen folder now (off the main thread). Returns an error message, or nil on success.
     @discardableResult
-    func runNow() -> String? {
+    func runNow() async -> String? {
+        running = true
+        defer { running = false }
         let d = UserDefaults.standard
         guard let folder = Self.resolveFolder() else {
             let msg = "Choose a backup folder in Settings › Backups."
@@ -40,11 +44,17 @@ import SwiftData
         }
         let scoped = folder.startAccessingSecurityScopedResource()
         defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+        try? container.mainContext.save()
+        let container = self.container
+        let version = AppInfo.version
+        let keep = d.object(forKey: SettingsKeys.autoBackupKeep) as? Int ?? 10
         do {
             let file = folder.appending(path: AutoBackupPolicy.fileName(for: .now))
-            try BackupService.export(from: container.mainContext, appVersion: AppInfo.version, to: file)
-            let keep = d.object(forKey: SettingsKeys.autoBackupKeep) as? Int ?? 10
-            try AutoBackupPolicy.prune(directory: folder, keep: max(keep, 1))
+            try await Task.detached(priority: .utility) {
+                // Prune only after the new backup was written and verified.
+                try BackupExporter.export(container: container, appVersion: version, to: file)
+                try AutoBackupPolicy.prune(directory: folder, keep: max(keep, 1))
+            }.value
             d.set(Date.now.timeIntervalSince1970, forKey: SettingsKeys.lastAutoBackup)
             d.removeObject(forKey: Self.lastErrorKey)
             return nil

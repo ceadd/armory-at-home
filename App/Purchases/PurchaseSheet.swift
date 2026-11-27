@@ -57,6 +57,7 @@ struct PurchaseSheet: View {
     }
     private var costResult: CostEntry.Result { cost.evaluate(home: home, presets: presets, required: true) }
     private var selectedCaliber: Caliber? { allCalibers.first { $0.id == caliberID } }
+    private var caliberLocked: Bool { !(editingLot?.canChangeCaliber ?? true) }
 
     private var canSave: Bool {
         guard costResult.isValid, costResult.breakdown != nil || (isEditing && cost == initialCost) else { return false }
@@ -115,7 +116,12 @@ struct PurchaseSheet: View {
                         Text("Choose…").tag(UUID?.none)
                         ForEach(calibers) { Text($0.name).tag(Optional($0.id)) }
                     }
-                    Button("New Caliber…") { addingCaliber = true }
+                    .disabled(caliberLocked)
+                    if caliberLocked {
+                        Text("Rounds from this purchase were used on range trips, so its caliber can't change.").font(.caption).foregroundStyle(.secondary)
+                    } else {
+                        Button("New Caliber…") { addingCaliber = true }
+                    }
                     TextField("Product", text: $product, prompt: Text("e.g. Federal American Eagle 115 gr FMJ"))
                     TextField("Bullet weight", text: $bulletWeight, prompt: Text("e.g. 115 gr"))
                     Picker("Type", selection: $ammoType) { ForEach(AmmoType.allCases) { Text($0.displayName).tag($0) } }
@@ -220,6 +226,7 @@ struct PurchaseSheet: View {
                 if kind == .ammo { product = p.product } else { gearName = p.product }
                 if let price = p.shelfPrice { cost.priceText = Formatters.plainNumber(price) }
                 if let c = p.currency { cost.currency = c }
+                if let r = p.exchangeRate, cost.currency != home { cost.rateText = Formatters.plainNumber(r) }
                 if let t = p.taxPresetID { cost.taxPresetID = t }
                 if let comps = p.taxComponents { cost.taxPresetID = presets.first { $0.components == comps }?.id }
                 if !p.bulletWeight.isEmpty { bulletWeight = p.bulletWeight }
@@ -254,7 +261,7 @@ struct PurchaseSheet: View {
                 lot.quantityRemaining = q
                 context.insert(lot)
             }
-            lot.caliber = c
+            if lot.canChangeCaliber || lot.caliber == nil { lot.caliber = c }
             lot.product = product.trimmingCharacters(in: .whitespaces)
             lot.bulletWeight = bulletWeight
             lot.ammoType = ammoType
@@ -290,11 +297,12 @@ struct PurchaseSheet: View {
         let w = WishlistItem()
         w.kind = kind == .ammo ? .ammo : .gear
         w.name = kind == .ammo ? [selectedCaliber?.name, product.isEmpty ? nil : product].compactMap { $0 }.joined(separator: " · ") : gearName
-        if let price = MoneyParser.parse(cost.priceText, locale: .current) { w.price = price }
+        let qty = kind == .ammo ? (boxes ?? 1) : 1
+        if let price = MoneyParser.parse(cost.priceText, locale: .current) { w.price = WishlistMath.eachPrice(order: price, quantity: qty) }
         w.currency = cost.currency
         w.exchangeRate = MoneyParser.parse(cost.rateText, locale: .current) ?? 1
         w.taxPresetID = cost.taxPresetID
-        w.quantity = kind == .ammo ? (boxes ?? 1) : 1
+        w.quantity = qty
         w.notes = notes
         context.insert(w)
         try? context.save()

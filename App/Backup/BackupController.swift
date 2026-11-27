@@ -20,15 +20,22 @@ enum AppInfo {
     static func backUp(context: ModelContext) {
         let panel = NSSavePanel()
         panel.title = "Back Up Armory At Home"
-        panel.nameFieldStringValue = AutoBackupPolicy.fileName(for: .now)
+        panel.nameFieldStringValue = AutoBackupPolicy.manualFileName(for: .now)
         panel.allowedContentTypes = [.armoryBackup]
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        do {
-            let m = try BackupService.export(from: context, appVersion: AppInfo.version, to: url)
-            alert("Backup saved", "\(summary(m))\n\nKeep it somewhere safe, like an external drive.", style: .informational)
-        } catch {
-            alert("Couldn't back up", error.localizedDescription, style: .warning)
+        try? context.save()
+        let container = context.container
+        let version = AppInfo.version
+        Task {
+            do {
+                let m = try await Task.detached(priority: .userInitiated) {
+                    try BackupExporter.export(container: container, appVersion: version, to: url)
+                }.value
+                alert("Backup saved", "\(summary(m))\n\nKeep it somewhere safe, like an external drive.", style: .informational)
+            } catch {
+                alert("Couldn't back up", "\(error.localizedDescription) Any earlier file with that name was left as it was.", style: .warning)
+            }
         }
     }
 

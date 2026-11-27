@@ -4,12 +4,14 @@ import SwiftUI
 
 struct FirearmEditorSheet: View {
     let firearmID: UUID?
+    var wishlistItemID: UUID?
     @Environment(AppState.self) private var state
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Query private var firearms: [Firearm]
     @Query private var allCalibers: [Caliber]
     @Query(sort: \TaxPreset.sortOrder) private var presets: [TaxPreset]
+    @Query private var wishlist: [WishlistItem]
     @AppStorage(SettingsKeys.homeCurrency) private var home = SettingsDefaults.homeCurrency
 
     @State private var make = ""
@@ -140,6 +142,14 @@ struct FirearmEditorSheet: View {
             notes = g.notes
         }
         cost = CostEntry.from(existing?.cost, home: home, defaultRate: rate, defaultPresetID: presetID, presets: presets)
+        if existing == nil, let w = wishlist.first(where: { $0.id == wishlistItemID }) {
+            model = w.name
+            cost.priceText = Formatters.plainNumber(w.price)
+            cost.currency = w.currency
+            if w.currency != home { cost.rateText = Formatters.plainNumber(w.exchangeRate) }
+            cost.taxPresetID = w.taxPresetID
+            notes = w.notes
+        }
         initialCost = cost
         initialValueText = valueText
         loaded = true
@@ -166,6 +176,7 @@ struct FirearmEditorSheet: View {
         g.notes = notes
         if existing == nil { context.insert(g) }
         g.calibers = allCalibers.filter { caliberIDs.contains($0.id) }
+        if let w = wishlist.first(where: { $0.id == wishlistItemID }) { context.delete(w) }
         try? context.save()
         if existing == nil { state.show(firearm: g.id) }
         dismiss()

@@ -119,24 +119,41 @@ struct TaxPresetsEditor: View {
 private struct PresetForm: View {
     @Bindable var preset: TaxPreset
     @Environment(\.modelContext) private var context
-    @State private var rows: [(label: String, rate: String)] = []
+
+    struct Row: Identifiable {
+        let id = UUID()
+        var label: String
+        var rate: String
+        var isValid: Bool { (MoneyParser.parse(rate, locale: .current) ?? -1) >= 0 && !rate.isEmpty }
+    }
+
+    @State private var rows: [Row] = []
 
     var body: some View {
         Form {
             TextField("Name", text: $preset.name)
-            Section("Taxes (applied to the price before tax)") {
-                ForEach(rows.indices, id: \.self) { i in
+            Section {
+                ForEach($rows) { $row in
                     HStack {
-                        TextField("Label", text: Binding(get: { rows[i].label }, set: { rows[i].label = $0; commit() }))
-                        TextField("Rate %", text: Binding(get: { rows[i].rate }, set: { rows[i].rate = $0; commit() }))
-                            .frame(width: 70)
+                        TextField("Label", text: $row.label).onSubmit(commit)
+                        TextField("Rate %", text: $row.rate).frame(width: 70).onSubmit(commit)
                         Text("%")
-                        Button { rows.remove(at: i); commit() } label: { Image(systemName: "minus.circle") }
+                        Button {
+                            rows.removeAll { $0.id == row.id }
+                            commit()
+                        } label: { Image(systemName: "minus.circle") }
                             .buttonStyle(.borderless)
                             .accessibilityLabel("Remove this tax")
                     }
+                    if !row.isValid {
+                        Text("Enter a rate like 7 or 9.975.").font(.caption).foregroundStyle(.red)
+                    }
                 }
-                Button("Add Tax") { rows.append((label: "Tax", rate: "5")); commit() }
+                Button("Add Tax") { rows.append(Row(label: "Tax", rate: "5")); commit() }
+            } header: {
+                Text("Taxes (applied to the price before tax)")
+            } footer: {
+                Text("Changes are saved when you press Return or close Settings.").foregroundStyle(.secondary)
             }
             if preset.isBuiltIn {
                 Text("Built-in preset. Edit it if rates change; Restore Defaults puts it back.").font(.caption).foregroundStyle(.secondary)
@@ -144,16 +161,17 @@ private struct PresetForm: View {
         }
         .formStyle(.grouped)
         .onAppear {
-            rows = preset.components.map { (label: $0.label, rate: Formatters.plainNumber($0.rate * 100)) }
+            rows = preset.components.map { Row(label: $0.label, rate: Formatters.plainNumber($0.rate * 100)) }
         }
+        .onDisappear(perform: commit)
     }
 
+    /// Saves only when every row is valid, so a half-typed rate never drops a tax.
     private func commit() {
-        let comps = rows.compactMap { r -> TaxComponent? in
-            guard let pct = MoneyParser.parse(r.rate, locale: .current) else { return nil }
-            return TaxComponent(label: r.label.isEmpty ? "Tax" : r.label, rate: pct / 100)
+        guard rows.allSatisfy(\.isValid) else { return }
+        preset.components = rows.map { r in
+            TaxComponent(label: r.label.isEmpty ? "Tax" : r.label, rate: (MoneyParser.parse(r.rate, locale: .current) ?? 0) / 100)
         }
-        preset.components = comps
         try? context.save()
     }
 }
@@ -166,6 +184,7 @@ private struct BackupSettings: View {
     @AppStorage(AutoBackupController.lastErrorKey) private var lastError = ""
     @Environment(\.modelContext) private var context
     @State private var folder: URL? = AutoBackupController.resolveFolder()
+    @State private var backingUp = false
 
     var body: some View {
         Form {
@@ -194,10 +213,14 @@ private struct BackupSettings: View {
                     Label(lastError, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                 }
                 HStack {
-                    Button("Back Up Now") {
-                        lastError = AutoBackupController(container: context.container).runNow() ?? ""
+                    Button(backingUp ? "Backing Up…" : "Back Up Now") {
+                        backingUp = true
+                        Task {
+                            lastError = await AutoBackupController(container: context.container).runNow() ?? ""
+                            backingUp = false
+                        }
                     }
-                    .disabled(folder == nil)
+                    .disabled(folder == nil || backingUp)
                     Button("Show in Finder") { if let folder { NSWorkspace.shared.open(folder) } }.disabled(folder == nil)
                 }
             }

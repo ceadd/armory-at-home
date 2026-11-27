@@ -40,6 +40,9 @@ import SwiftData
     public var remainingValue: Decimal { (Decimal(quantityRemaining) * costPerRound).roundedToCents() }
     public var roundsUsed: Int { quantityPurchased - quantityRemaining }
 
+    /// Once range trips drew from this lot, its caliber is fixed (trip history depends on it).
+    public var canChangeCaliber: Bool { (draws ?? []).isEmpty }
+
     /// Changes the purchased quantity, keeping the rounds already used.
     public func setQuantityPurchased(_ newValue: Int) throws {
         let used = roundsUsed

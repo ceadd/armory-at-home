@@ -108,7 +108,7 @@ struct FirearmListView: View {
 
     private func row(_ g: Firearm) -> some View {
         HStack(spacing: 12) {
-            AttachmentImage(data: g.photos.first?.data)
+            AttachmentImage(data: g.photos.first?.thumbnail)
                 .frame(width: 44, height: 44)
                 .clipShape(RoundedRectangle(cornerRadius: 9))
                 .accessibilityHidden(true)

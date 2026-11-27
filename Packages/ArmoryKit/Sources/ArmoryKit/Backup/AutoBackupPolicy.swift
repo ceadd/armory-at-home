@@ -24,6 +24,11 @@ public enum AutoBackupPolicy {
         return "\(prefix)\(f.string(from: date)).\(BackupService.fileExtension)"
     }
 
+    /// Default name for a backup made with File › Back Up… (never pruned automatically).
+    public static func manualFileName(for date: Date) -> String {
+        fileName(for: date).replacingOccurrences(of: prefix, with: "Armory At Home Backup ")
+    }
+
     /// Deletes the oldest automatic backups beyond `keep`. Other files are left alone.
     @discardableResult
     public static func prune(directory: URL, keep: Int) throws -> [URL] {

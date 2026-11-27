@@ -72,6 +72,7 @@ struct RootView: View {
     @ViewBuilder private func sheetView(_ sheet: ActiveSheet) -> some View {
         switch sheet {
         case let .editFirearm(id): FirearmEditorSheet(firearmID: id)
+        case let .firearmFromWishlist(id): FirearmEditorSheet(firearmID: nil, wishlistItemID: id)
         case let .purchase(kind, prefill):
             if kind == .firearm { FirearmEditorSheet(firearmID: nil) } else { PurchaseSheet(kind: kind, prefill: prefill) }
         case let .editPurchase(kind, id): PurchaseSheet(kind: kind, editingID: id)

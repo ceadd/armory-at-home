@@ -78,11 +78,12 @@ struct WishlistView: View {
     private func markBought(_ w: WishlistItem) {
         switch w.kind {
         case .firearm:
-            context.delete(w)
-            try? context.save()
-            state.sheet = .editFirearm(nil)
+            state.sheet = .firearmFromWishlist(w.id)
         case .ammo, .gear:
-            var p = PurchasePrefill(product: w.name, shelfPrice: w.price, currency: w.currency, taxPresetID: w.taxPresetID)
+            // The wishlist stores a price for each; a purchase records what the whole order cost.
+            var p = PurchasePrefill(product: w.name, shelfPrice: WishlistMath.orderPrice(each: w.price, quantity: w.quantity),
+                                    currency: w.currency, taxPresetID: w.taxPresetID)
+            p.exchangeRate = w.exchangeRate
             p.wishlistItemID = w.id
             if w.kind == .ammo { p.boxes = max(w.quantity, 1) }
             state.sheet = .purchase(w.kind == .ammo ? .ammo : .gear, p)

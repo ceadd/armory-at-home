@@ -31,8 +31,8 @@ enum Attachments {
         guard let data = try? Data(contentsOf: url) else { throw AttachmentError.unreadable(name) }
         let a = FileAttachment()
         a.kind = kind
-        a.filename = name
-        a.data = data
+        a.filename = FileAttachment.safeFilename(name)
+        a.setData(data)
         a.addedAt = .now
         return a
     }
@@ -42,7 +42,7 @@ enum Attachments {
         guard let data = a.data else { return nil }
         let dir = FileManager.default.temporaryDirectory.appending(path: "QuickLook-\(a.id.uuidString)")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let url = dir.appending(path: a.filename.isEmpty ? "Attachment" : a.filename)
+        let url = dir.appending(path: FileAttachment.safeFilename(a.filename))
         do { try data.write(to: url) } catch { return nil }
         return url
     }

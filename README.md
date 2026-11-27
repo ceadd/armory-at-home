@@ -54,6 +54,7 @@ If you have a lot of records, keep a backup.
 
 - **File › Back Up…** saves your whole library, photos and receipts included, as one `.armorybackup` file.
 - **File › Restore from Backup…** shows what's in a backup before replacing anything, and saves a copy of your current data first.
+- Backup files are **not encrypted** and include serial numbers, so store them somewhere private.
 - **Settings › Backups** can back up automatically every day or week into a folder you choose (an external drive or a synced folder is a good idea). The last 10 backups are kept.
 
 ## Install

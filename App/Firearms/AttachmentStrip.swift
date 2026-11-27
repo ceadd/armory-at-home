@@ -48,7 +48,7 @@ struct PhotoGallery: View {
                 HStack(spacing: 6) {
                     ForEach(Array(photos.enumerated()), id: \.element.id) { i, p in
                         Button { index = i } label: {
-                            AttachmentImage(data: p.data)
+                            AttachmentImage(data: p.thumbnail)
                                 .frame(width: 34, height: 34)
                                 .clipShape(RoundedRectangle(cornerRadius: 6))
                                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(i == index ? Color.accentColor : .clear, lineWidth: 2))
@@ -124,7 +124,7 @@ struct DocumentList: View {
                         .buttonStyle(.link)
                         .lineLimit(1)
                     Spacer()
-                    Text(ByteCountFormatter.string(fromByteCount: Int64(doc.data?.count ?? 0), countStyle: .file))
+                    Text(ByteCountFormatter.string(fromByteCount: Int64(doc.byteCount), countStyle: .file))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 .contextMenu {
