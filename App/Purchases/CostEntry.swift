@@ -1,0 +1,120 @@
+import ArmoryKit
+import SwiftData
+import SwiftUI
+
+/// What the user typed for a price. Turns into a CostBreakdown with TaxCalculator.
+struct CostEntry: Equatable {
+    var priceText = ""
+    var currency = ""
+    var rateText = ""
+    var taxPresetID: UUID?
+
+    struct Result {
+        var breakdown: CostBreakdown?
+        var priceError: String?
+        var rateError: String?
+        var isValid: Bool { priceError == nil && rateError == nil }
+    }
+
+    static func from(_ cost: CostBreakdown?, home: String, defaultRate: String, defaultPresetID: UUID?, presets: [TaxPreset]) -> CostEntry {
+        guard let cost else {
+            return CostEntry(priceText: "", currency: home, rateText: defaultRate, taxPresetID: defaultPresetID)
+        }
+        let components = cost.taxLines.map { TaxComponent(label: $0.label, rate: $0.rate) }
+        let match = presets.first { $0.components == components }?.id
+        return CostEntry(priceText: Formatters.plainNumber(cost.shelfPrice), currency: cost.currency,
+                         rateText: Formatters.plainNumber(cost.exchangeRate == 1 && cost.currency == home ? (Decimal(string: defaultRate) ?? 1) : cost.exchangeRate),
+                         taxPresetID: match ?? (components.isEmpty ? presets.first { $0.components.isEmpty }?.id : nil))
+    }
+
+    func evaluate(home: String, presets: [TaxPreset], required: Bool = false) -> Result {
+        let trimmed = priceText.trimmingCharacters(in: .whitespaces)
+        if trimmed.isEmpty {
+            return Result(breakdown: nil, priceError: required ? "Enter a price." : nil)
+        }
+        guard let price = MoneyParser.parse(trimmed, locale: .current) else {
+            return Result(priceError: "Enter a price like 79.96.")
+        }
+        let isHome = currency.uppercased() == home.uppercased()
+        var rate: Decimal = 1
+        if !isHome {
+            guard let r = MoneyParser.parse(rateText, locale: .current), r > 0 else {
+                return Result(rateError: "Enter an exchange rate above 0.")
+            }
+            rate = r
+        }
+        let taxes = presets.first { $0.id == taxPresetID }?.components ?? []
+        do {
+            let b = try TaxCalculator.breakdown(shelfPrice: price, currency: currency, homeCurrency: home, exchangeRate: rate, taxes: taxes)
+            return Result(breakdown: b)
+        } catch {
+            return Result(priceError: "That price can't be used.")
+        }
+    }
+}
+
+/// Price, currency, exchange rate and tax fields (for use inside a Form).
+struct CostEntryFields: View {
+    @Binding var entry: CostEntry
+    let home: String
+    let presets: [TaxPreset]
+    var priceLabel = "Price before tax"
+
+    var body: some View {
+        let result = entry.evaluate(home: home, presets: presets)
+        let isHome = entry.currency.uppercased() == home.uppercased()
+        LabeledContent(priceLabel) {
+            HStack(spacing: 8) {
+                TextField(priceLabel, text: $entry.priceText, prompt: Text("0.00"))
+                    .labelsHidden()
+                    .multilineTextAlignment(.trailing)
+                    .frame(minWidth: 90)
+                Picker("Currency", selection: $entry.currency) {
+                    Text(home).tag(home)
+                    if home != "USD" { Text("USD").tag("USD") }
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .fixedSize()
+            }
+        }
+        if let error = result.priceError {
+            Text(error).font(.caption).foregroundStyle(.red)
+        }
+        if !isHome {
+            TextField("USD → \(home) rate", text: $entry.rateText, prompt: Text("1.40"))
+            if let error = result.rateError {
+                Text(error).font(.caption).foregroundStyle(.red)
+            }
+        }
+        Picker("Tax", selection: $entry.taxPresetID) {
+            Text("No tax").tag(UUID?.none)
+            ForEach(presets.filter { !$0.components.isEmpty }) { p in
+                Text(p.name).tag(Optional(p.id))
+            }
+        }
+    }
+}
+
+extension View {
+    /// Reads the user's money settings once.
+    func moneyDefaults(_ apply: @escaping (_ home: String, _ rate: String, _ presetID: UUID?) -> Void) -> some View {
+        modifier(MoneyDefaultsReader(apply: apply))
+    }
+}
+
+private struct MoneyDefaultsReader: ViewModifier {
+    @AppStorage(SettingsKeys.homeCurrency) private var home = SettingsDefaults.homeCurrency
+    @AppStorage(SettingsKeys.defaultExchangeRate) private var rate = SettingsDefaults.exchangeRate
+    @AppStorage(SettingsKeys.defaultTaxPresetID) private var presetID = ""
+    @State private var done = false
+    let apply: (String, String, UUID?) -> Void
+
+    func body(content: Content) -> some View {
+        content.onAppear {
+            guard !done else { return }
+            done = true
+            apply(home, rate, UUID(uuidString: presetID))
+        }
+    }
+}
