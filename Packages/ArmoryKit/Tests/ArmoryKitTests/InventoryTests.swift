@@ -141,3 +141,26 @@ private func date(_ s: String) -> Date {
     try f.ctx.save()
     #expect(try f.ctx.fetchCount(FetchDescriptor<RangeTrip>()) == 1) // only the fixture's trip
 }
+
+@MainActor @Test func editAfterLotDeletedKeepsHistory() throws {
+    let f = try NineFixture()
+    let other = AmmoLot()
+    other.caliber = f.nine
+    other.purchaseDate = Date.distantFuture
+    other.quantityPurchased = 500
+    other.quantityRemaining = 500
+    other.cost = .plain(100, currency: "CAD") // $0.20 a round
+    f.ctx.insert(other)
+    try RangeTripEditor.save(f.trip, lines: [TripLine(firearm: f.gun, caliber: f.nine, rounds: 150)], in: f.ctx)
+    #expect(other.quantityRemaining == 500) // drawn from the older nineLot
+    f.ctx.delete(f.nineLot)
+    try f.ctx.save()
+    // Saving the same lines again (e.g. only the location changed) must not redraw.
+    try RangeTripEditor.save(f.trip, lines: [TripLine(firearm: f.gun, caliber: f.nine, rounds: 150)], in: f.ctx)
+    #expect(other.quantityRemaining == 500)
+    #expect(f.trip.ammoCost == d("57.00"))
+    // Adding 20 rounds draws only the difference from live stock.
+    try RangeTripEditor.save(f.trip, lines: [TripLine(firearm: f.gun, caliber: f.nine, rounds: 170)], in: f.ctx)
+    #expect(other.quantityRemaining == 480)
+    #expect(f.trip.ammoCost == d("61.00"))
+}

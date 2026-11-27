@@ -74,3 +74,16 @@ func parsesMoney(text: String, locale: String, expected: String) {
     #expect(BuiltInTaxPresets.all.first { $0.name.hasPrefix("Ontario") }?.components.map(\.rate) == [d("0.13")])
     #expect(BuiltInTaxPresets.all.first { $0.name.hasPrefix("Québec") }?.components.map(\.rate) == [d("0.05"), d("0.09975")])
 }
+
+@Test(arguments: [
+    ("1,234.50", "fr_CA", "1234.50"), ("US$ 1,299.99", "fr_CA", "1299.99"), ("1.234,50", "en_US", "1234.50"),
+    ("1.385", "fr_CA", "1.385"), ("9.975", "fr_CA", "9.975"), ("1,385", "fr_CA", "1.385"),
+    ("1,234", "en_CA", "1234"), ("1,234,567.89", "en_US", "1234567.89"), ("1.385", "en_CA", "1.385"),
+    ("CAD 79.96", "en_CA", "79.96"), ("79.96 $", "fr_CA", "79.96"), ("1 234,50", "fr_CA", "1234.50"),
+    ("1e3", "en_CA", ""), ("\u{2212}5", "en_CA", ""), ("12abc", "en_CA", ""), ("1.2.3", "en_CA", ""),
+    ("1,234.5,6", "en_US", ""), ("$", "en_CA", ""), (".", "en_CA", ""),
+])
+func parsesTrickyMoney(text: String, locale: String, expected: String) {
+    let want: Decimal? = expected.isEmpty ? nil : d(expected)
+    #expect(MoneyParser.parse(text, locale: Locale(identifier: locale)) == want)
+}
