@@ -9,6 +9,10 @@ struct PurchasePrefill {
     var shelfPrice: Decimal?
     var currency: String?
     var taxPresetID: UUID?
+    /// Taxes from an earlier purchase; matched to a preset when the sheet opens.
+    var taxComponents: [TaxComponent]?
+    var bulletWeight = ""
+    var ammoType: AmmoType?
     var boxes: Int?
     var roundsPerBox: Int?
     /// When set, this wishlist item is removed once the purchase is saved.
@@ -18,6 +22,7 @@ struct PurchasePrefill {
 enum ActiveSheet: Identifiable {
     case editFirearm(UUID?)
     case purchase(PurchaseKind, PurchasePrefill?)
+    case editPurchase(PurchaseKind, UUID)
     case rangeTrip(UUID?)
     case wishlistItem(UUID?)
     case caliberEditor(UUID?)
@@ -27,6 +32,7 @@ enum ActiveSheet: Identifiable {
         switch self {
         case let .editFirearm(id): "firearm-\(id?.uuidString ?? "new")"
         case let .purchase(kind, _): "purchase-\(kind.rawValue)"
+        case let .editPurchase(kind, id): "edit-\(kind.rawValue)-\(id.uuidString)"
         case let .rangeTrip(id): "trip-\(id?.uuidString ?? "new")"
         case let .wishlistItem(id): "wish-\(id?.uuidString ?? "new")"
         case let .caliberEditor(id): "caliber-\(id?.uuidString ?? "new")"
