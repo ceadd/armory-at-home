@@ -46,8 +46,8 @@ NOTES=$(mktemp)
 awk -v v="## $VERSION" '$0==v{f=1;next} /^## /{f=0} f' CHANGELOG.md > "$NOTES"
 git add project.yml ArmoryAtHome.xcodeproj
 git commit -m "Release $VERSION"
-git tag "v$VERSION"
-git push --follow-tags
+git tag -a "v$VERSION" -m "Armory At Home $VERSION"
+git push && git push origin "v$VERSION"
 gh release create "v$VERSION" "$DMG" --title "Armory At Home $VERSION" --notes-file "$NOTES"
 rm -f "$NOTES"
 echo "Released v$VERSION"
