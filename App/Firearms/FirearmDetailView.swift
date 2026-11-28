@@ -37,7 +37,7 @@ struct FirearmDetailView: View {
                     if firearm.status == .owned {
                         Button("Mark as Sold…") { showingSold = true }
                     } else {
-                        Button("Mark as Owned") { firearm.status = .owned; firearm.soldDate = nil; firearm.soldPrice = nil; try? context.save() }
+                        Button("Mark as Owned") { firearm.status = .owned; firearm.soldDate = nil; firearm.soldPrice = nil; context.saveOrAlert() }
                     }
                     Divider()
                     Button("Delete Firearm…", role: .destructive) { pendingDelete = firearm }
@@ -50,7 +50,7 @@ struct FirearmDetailView: View {
         .confirmDelete(firearm: $pendingDelete) { g in
             state.selectedFirearmID = nil
             context.delete(g)
-            try? context.save()
+            context.saveOrAlert()
         }
     }
 
@@ -145,7 +145,7 @@ struct FirearmDetailView: View {
                 Text("Enter an amount like 950.").font(.caption).foregroundStyle(.red)
             }
             HStack {
-                Button("Clear") { firearm.estimatedValue = nil; firearm.valueUpdatedAt = nil; try? context.save(); editingValue = false }
+                Button("Clear") { firearm.estimatedValue = nil; firearm.valueUpdatedAt = nil; context.saveOrAlert(); editingValue = false }
                 Spacer()
                 Button("Save", action: saveValue).keyboardShortcut(.defaultAction).disabled(parsed == nil)
             }
@@ -157,7 +157,7 @@ struct FirearmDetailView: View {
         guard let v = MoneyParser.parse(valueText, locale: .current) else { return }
         firearm.estimatedValue = v
         firearm.valueUpdatedAt = .now
-        try? context.save()
+        context.saveOrAlert()
         editingValue = false
     }
 
@@ -264,7 +264,7 @@ struct MarkSoldSheet: View {
                     firearm.status = .sold
                     firearm.soldDate = date
                     firearm.soldPrice = MoneyParser.parse(priceText, locale: .current)
-                    try? context.save()
+                    context.saveOrAlert()
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)

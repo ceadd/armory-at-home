@@ -11,8 +11,9 @@ enum Formatters {
         value.formatted(.currency(code: currency).precision(.fractionLength(0)))
     }
 
+    /// Cheap rounds (under 10¢) get a third decimal so .22 LR doesn't all read "$0.09".
     static func perRound(_ value: Decimal, currency: String) -> String {
-        value.formatted(.currency(code: currency).precision(.fractionLength(2)))
+        value.formatted(.currency(code: currency).precision(.fractionLength(value < Decimal(string: "0.10")! ? 3 : 2)))
     }
 
     static func rounds(_ n: Int) -> String { n.formatted(.number) }

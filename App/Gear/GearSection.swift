@@ -82,7 +82,7 @@ struct GearSection: View {
             Button("Delete", role: .destructive) {
                 if state.selectedGearID == g.id { state.selectedGearID = nil }
                 context.delete(g)
-                try? context.save()
+                context.saveOrAlert()
                 pendingDelete = nil
             }
         } message: { _ in Text("Its receipts are deleted too.") }
@@ -182,7 +182,7 @@ struct GearDetailView: View {
                 Text("Enter an amount like 250.").font(.caption).foregroundStyle(.red)
             }
             HStack {
-                Button("Clear") { item.estimatedValue = nil; item.valueUpdatedAt = nil; try? context.save(); editingValue = false }
+                Button("Clear") { item.estimatedValue = nil; item.valueUpdatedAt = nil; context.saveOrAlert(); editingValue = false }
                 Spacer()
                 Button("Save", action: saveValue).keyboardShortcut(.defaultAction).disabled(parsed == nil)
             }
@@ -194,7 +194,7 @@ struct GearDetailView: View {
         guard let v = MoneyParser.parse(valueText, locale: .current) else { return }
         item.estimatedValue = v
         item.valueUpdatedAt = .now
-        try? context.save()
+        context.saveOrAlert()
         editingValue = false
     }
 }

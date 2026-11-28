@@ -243,7 +243,7 @@ struct RangeTripSheet: View {
             trip.date = date
             trip.location = location.trimmingCharacters(in: .whitespaces)
             trip.notes = notes
-            try? context.save()
+            context.saveOrAlert()
             state.selectedTripID = trip.id
             dismiss()
         } catch let InventoryError.insufficientRounds(name, available, _) {
@@ -259,7 +259,7 @@ struct RangeTripSheet: View {
         w.name = "\(c.name) ammo"
         w.currency = currency
         context.insert(w)
-        try? context.save()
+        context.saveOrAlert()
         wishlisted.insert(c.id)
     }
 }

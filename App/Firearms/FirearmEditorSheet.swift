@@ -177,7 +177,7 @@ struct FirearmEditorSheet: View {
         if existing == nil { context.insert(g) }
         g.calibers = allCalibers.filter { caliberIDs.contains($0.id) }
         if let w = wishlist.first(where: { $0.id == wishlistItemID }) { context.delete(w) }
-        try? context.save()
+        context.saveOrAlert()
         if existing == nil { state.show(firearm: g.id) }
         dismiss()
     }

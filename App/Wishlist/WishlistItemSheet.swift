@@ -72,7 +72,7 @@ struct WishlistItemSheet: View {
         w.url = url
         w.notes = notes
         if existing == nil { context.insert(w) }
-        try? context.save()
+        context.saveOrAlert()
         dismiss()
     }
 }

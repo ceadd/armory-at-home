@@ -273,3 +273,25 @@ private func footprint() -> Int {
     #expect(back.estimatedValue == d("249.99"))
     #expect(back.valueUpdatedAt == Date(timeIntervalSince1970: 1_800_000_000))
 }
+
+@Test func safetyBackupsArePruned() throws {
+    let dir = tmpDir()
+    let start = Date(timeIntervalSince1970: 1_800_000_000)
+    let names = (0..<8).map { "Before restore " + AutoBackupPolicy.fileName(for: start + Double($0) * 86400) }
+    for n in names { try Data().write(to: dir.appending(path: n)) }
+    try Data().write(to: dir.appending(path: "keep me.txt"))
+    let removed = try AutoBackupPolicy.pruneSafetyBackups(directory: dir, keep: 5)
+    #expect(removed.map(\.lastPathComponent).sorted() == Array(names.prefix(3)))
+    #expect(FileManager.default.fileExists(atPath: dir.appending(path: "keep me.txt").path))
+}
+
+@MainActor @Test func cannotDeleteCaliberUsedByTrips() throws {
+    let ctx = try makeTestContext()
+    let c = Caliber(); c.name = "9mm"; ctx.insert(c)
+    #expect(c.isInUse == false)
+    let lot = AmmoLot(); lot.caliber = c; lot.quantityPurchased = 10; lot.quantityRemaining = 10; lot.cost = .plain(5, currency: "CAD"); ctx.insert(lot)
+    let trip = RangeTrip()
+    try RangeTripEditor.save(trip, lines: [TripLine(firearm: nil, caliber: c, rounds: 5, lot: lot)], in: ctx)
+    ctx.delete(lot); try ctx.save()
+    #expect(c.isInUse) // a trip still refers to it
+}

@@ -40,4 +40,17 @@ public enum AutoBackupPolicy {
         for url in doomed { try FileManager.default.removeItem(at: url) }
         return doomed
     }
+
+    /// Keeps the newest `keep` safety copies made before restores.
+    @discardableResult
+    public static func pruneSafetyBackups(directory: URL, keep: Int) throws -> [URL] {
+        guard FileManager.default.fileExists(atPath: directory.path) else { return [] }
+        let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+            .filter { $0.hasPrefix("Before restore ") && $0.hasSuffix(".\(BackupService.fileExtension)") }
+            .sorted()
+        guard names.count > keep else { return [] }
+        let doomed = names.prefix(names.count - max(keep, 0)).map { directory.appending(path: $0) }
+        for url in doomed { try FileManager.default.removeItem(at: url) }
+        return doomed
+    }
 }

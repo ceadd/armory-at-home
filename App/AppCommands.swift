@@ -6,6 +6,7 @@ struct AppCommands: Commands {
     let state: AppState
     let container: ModelContainer
     let updates: UpdateController
+    let libraryOpen: Bool
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
@@ -17,7 +18,9 @@ struct AppCommands: Commands {
             Divider()
             Button("Back Up…") { BackupController.backUp(context: container.mainContext) }
                 .keyboardShortcut("b", modifiers: [.command, .shift])
-            Button("Restore from Backup…") { BackupController.restore(context: container.mainContext) }
+                .disabled(!libraryOpen)
+            Button("Restore from Backup…") { BackupController.restore(context: container.mainContext, state: state) }
+                .disabled(!libraryOpen)
         }
         CommandGroup(replacing: .newItem) {
             Button("New…") { state.addForCurrentSection() }

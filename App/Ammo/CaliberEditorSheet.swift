@@ -72,7 +72,7 @@ struct CaliberEditorSheet: View {
         c.targetRounds = target ?? 0
         c.colorIndex = colorIndex
         if existing == nil { context.insert(c) }
-        try? context.save()
+        context.saveOrAlert()
         if existing == nil { onCreate?(c) }
         dismiss()
     }

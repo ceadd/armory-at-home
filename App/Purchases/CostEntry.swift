@@ -17,14 +17,16 @@ struct CostEntry: Equatable {
     }
 
     static func from(_ cost: CostBreakdown?, home: String, defaultRate: String, defaultPresetID: UUID?, presets: [TaxPreset]) -> CostEntry {
+        // A default that was deleted (or came from another Mac's backup) means no default.
+        let validDefault = presets.contains { $0.id == defaultPresetID && !$0.components.isEmpty } ? defaultPresetID : nil
         guard let cost else {
-            return CostEntry(priceText: "", currency: home, rateText: defaultRate, taxPresetID: defaultPresetID)
+            return CostEntry(priceText: "", currency: home, rateText: defaultRate, taxPresetID: validDefault)
         }
         let components = cost.taxLines.map { TaxComponent(label: $0.label, rate: $0.rate) }
-        let match = presets.first { $0.components == components }?.id
+        let match = components.isEmpty ? nil : presets.first { $0.components == components }?.id
         return CostEntry(priceText: Formatters.plainNumber(cost.shelfPrice), currency: cost.currency,
                          rateText: Formatters.plainNumber(cost.exchangeRate == 1 && cost.currency == home ? (Decimal(string: defaultRate) ?? 1) : cost.exchangeRate),
-                         taxPresetID: match ?? (components.isEmpty ? presets.first { $0.components.isEmpty }?.id : nil))
+                         taxPresetID: match)
     }
 
     func evaluate(home: String, presets: [TaxPreset], required: Bool = false) -> Result {
@@ -92,6 +94,10 @@ struct CostEntryFields: View {
             ForEach(presets.filter { !$0.components.isEmpty }) { p in
                 Text(p.name).tag(Optional(p.id))
             }
+        }
+        if entry.taxPresetID == nil && !UserDefaults.standard.bool(forKey: "hasDefaultTaxHintDismissed")
+            && (UserDefaults.standard.string(forKey: SettingsKeys.defaultTaxPresetID) ?? "").isEmpty {
+            Text("Tip: pick your province in Settings › General and tax is filled in for you.").font(.caption).foregroundStyle(.secondary)
         }
     }
 }

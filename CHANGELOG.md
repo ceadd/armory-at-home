@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.3
+
+- **Correct what's left in a box** from the purchase form or Adjust Count: choose "Used some" or "Miscounted". Cost per round never changes. It's always what you paid ÷ what you bought. (Fixes Adjust Count changing the cost per round when the count went above the quantity bought.)
+- **Stability:**
+  - If the library can't be opened, the app shows a recovery screen instead of quitting.
+  - Save problems are reported instead of being silently ignored.
+  - Restoring a backup closes open screens first.
+  - A range trip that fails to save leaves nothing half-done.
+- **Fixes:**
+  - Calibers used by range trips can't be deleted.
+  - A deleted default tax no longer sticks to new purchases.
+  - Duplicate tax labels display correctly.
+  - Old safety backups and temporary preview files are cleaned up.
+  - Cheap ammo shows cost per round to a tenth of a cent.
+
 ## 1.0.2
 
 - **Gear** has its own section in the sidebar: scopes, red dots, magazines, grips, stocks and more, with paid and estimated value. Each firearm shows the gear on it.

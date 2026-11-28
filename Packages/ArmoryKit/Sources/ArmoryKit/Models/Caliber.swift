@@ -18,5 +18,8 @@ import SwiftData
 
     public init() {}
 
+    /// True while firearms, purchases or range trips refer to this caliber (it can't be deleted then).
+    public var isInUse: Bool { !(firearms ?? []).isEmpty || !(lots ?? []).isEmpty || !(tripEntries ?? []).isEmpty }
+
     public var roundsOnHand: Int { (lots ?? []).reduce(0) { $0 + $1.quantityRemaining } }
 }

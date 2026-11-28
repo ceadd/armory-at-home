@@ -54,7 +54,7 @@ struct SidebarView: View {
             Button("Delete", role: .destructive) {
                 if state.selection == .caliber(caliber.id) { state.selection = .ammunition }
                 context.delete(caliber)
-                try? context.save()
+                context.saveOrAlert()
                 caliberToDelete = nil
             }
             Button("Cancel", role: .cancel) { caliberToDelete = nil }
@@ -102,8 +102,13 @@ struct SidebarView: View {
     private func requestDelete(_ caliber: Caliber) {
         let lots = caliber.lots?.count ?? 0
         let guns = caliber.firearms?.count ?? 0
-        if lots > 0 || guns > 0 {
-            blockedMessage = "\(caliber.name) is still used by \(guns) firearm\(guns == 1 ? "" : "s") and \(lots) ammo purchase\(lots == 1 ? "" : "s"). Remove those first."
+        let trips = Set((caliber.tripEntries ?? []).compactMap { $0.trip?.id }).count
+        if caliber.isInUse {
+            var parts: [String] = []
+            if guns > 0 { parts.append("\(guns) firearm\(guns == 1 ? "" : "s")") }
+            if lots > 0 { parts.append("\(lots) ammo purchase\(lots == 1 ? "" : "s")") }
+            if trips > 0 { parts.append("\(trips) range trip\(trips == 1 ? "" : "s")") }
+            blockedMessage = "\(caliber.name) is still used by \(parts.joined(separator: ", ")). It can't be deleted while your records refer to it."
         } else {
             caliberToDelete = caliber
         }

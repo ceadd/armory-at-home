@@ -20,6 +20,9 @@ private struct GeneralSettings: View {
     @AppStorage(SettingsKeys.defaultExchangeRate) private var rate = SettingsDefaults.exchangeRate
     @AppStorage(SettingsKeys.defaultTaxPresetID) private var presetID = ""
     @Query(sort: \TaxPreset.sortOrder) private var presets: [TaxPreset]
+    @Query private var lots: [AmmoLot]
+    @Query private var firearms: [Firearm]
+    private var hasRecords: Bool { !lots.isEmpty || !firearms.isEmpty }
 
     private var currencies: [String] {
         Array(Set(["CAD", "USD", "EUR", "GBP", "AUD", "NZD", SettingsDefaults.homeCurrency, home])).sorted()
@@ -31,6 +34,9 @@ private struct GeneralSettings: View {
                 ForEach(currencies, id: \.self) { Text($0).tag($0) }
             }
             Text("Totals are shown in this currency. Purchases made in US dollars are converted.").font(.caption).foregroundStyle(.secondary)
+            if hasRecords {
+                Text("Changing this doesn't convert purchases you've already logged; their amounts stay as recorded.").font(.caption).foregroundStyle(.orange)
+            }
             if home != "USD" {
                 TextField("US dollar exchange rate", text: $rate, prompt: Text("1.40"))
                 if (MoneyParser.parse(rate, locale: .current) ?? 0) <= 0 {
@@ -70,7 +76,7 @@ struct TaxPresetsEditor: View {
                 HStack {
                     Button { addCustom() } label: { Image(systemName: "plus") }.accessibilityLabel("Add tax preset")
                     Button {
-                        if let p = presets.first(where: { $0.id == selection }), !p.isBuiltIn { context.delete(p); selection = nil; try? context.save() }
+                        if let p = presets.first(where: { $0.id == selection }), !p.isBuiltIn { context.delete(p); selection = nil; context.saveOrAlert() }
                     } label: { Image(systemName: "minus") }
                         .accessibilityLabel("Delete tax preset")
                         .disabled(presets.first { $0.id == selection }?.isBuiltIn ?? true)
@@ -98,7 +104,7 @@ struct TaxPresetsEditor: View {
         p.components = [TaxComponent(label: "Sales tax", rate: Decimal(string: "0.05")!)]
         p.sortOrder = (presets.map(\.sortOrder).max() ?? 0) + 1
         context.insert(p)
-        try? context.save()
+        context.saveOrAlert()
         selection = p.id
     }
 
@@ -112,7 +118,7 @@ struct TaxPresetsEditor: View {
                 context.insert(p)
             }
         }
-        try? context.save()
+        context.saveOrAlert()
     }
 }
 
@@ -172,7 +178,7 @@ private struct PresetForm: View {
         preset.components = rows.map { r in
             TaxComponent(label: r.label.isEmpty ? "Tax" : r.label, rate: (MoneyParser.parse(r.rate, locale: .current) ?? 0) / 100)
         }
-        try? context.save()
+        context.saveOrAlert()
     }
 }
 

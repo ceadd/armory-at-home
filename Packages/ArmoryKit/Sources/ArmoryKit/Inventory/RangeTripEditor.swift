@@ -121,7 +121,12 @@ public struct TripLine: Equatable {
         }
         // Orphan rounds no longer used by any line are dropped.
         for draws in orphans.values { for d in draws where d.entry == nil { context.delete(d) } }
-        try context.save()
+        do {
+            try context.save()
+        } catch {
+            context.rollback() // never leave a half-applied trip behind
+            throw error
+        }
     }
 
     /// Deletes the trip and puts its rounds back into the lots they came from.

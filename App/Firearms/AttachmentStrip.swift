@@ -83,20 +83,20 @@ struct PhotoGallery: View {
                 self.error = error.localizedDescription
             }
         }
-        try? context.save()
+        context.saveOrAlert()
     }
 
     private func makeCover(_ photo: FileAttachment) {
         let earliest = firearm.photos.map(\.addedAt).min() ?? .now
         photo.addedAt = earliest.addingTimeInterval(-1)
         index = 0
-        try? context.save()
+        context.saveOrAlert()
     }
 
     private func delete(_ photo: FileAttachment) {
         context.delete(photo)
         index = 0
-        try? context.save()
+        context.saveOrAlert()
     }
 }
 
@@ -129,7 +129,7 @@ struct DocumentList: View {
                 }
                 .contextMenu {
                     Button("Quick Look") { previewURL = Attachments.temporaryURL(for: doc) }
-                    Button("Delete", role: .destructive) { context.delete(doc); try? context.save() }
+                    Button("Delete", role: .destructive) { context.delete(doc); context.saveOrAlert() }
                 }
             }
             Button("Add Document…") { importing = true }.controlSize(.small)
@@ -156,6 +156,6 @@ struct DocumentList: View {
                 self.error = error.localizedDescription
             }
         }
-        try? context.save()
+        context.saveOrAlert()
     }
 }

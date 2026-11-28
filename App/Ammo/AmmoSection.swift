@@ -94,7 +94,7 @@ struct AmmoListView: View {
             Button("Delete", role: .destructive) {
                 if selection == lot.id { selection = nil }
                 context.delete(lot)
-                try? context.save()
+                context.saveOrAlert()
                 pendingDelete = nil
             }
         } message: { lot in

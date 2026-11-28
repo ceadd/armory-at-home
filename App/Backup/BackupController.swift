@@ -24,7 +24,7 @@ enum AppInfo {
         panel.allowedContentTypes = [.armoryBackup]
         panel.canCreateDirectories = true
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        try? context.save()
+        context.saveOrAlert()
         let container = context.container
         let version = AppInfo.version
         Task {
@@ -39,7 +39,7 @@ enum AppInfo {
         }
     }
 
-    static func restore(context: ModelContext) {
+    static func restore(context: ModelContext, state: AppState) {
         let panel = NSOpenPanel()
         panel.title = "Restore from Backup"
         panel.allowedContentTypes = [.armoryBackup]
@@ -56,8 +56,16 @@ enum AppInfo {
             confirm.addButton(withTitle: "Restore")
             confirm.addButton(withTitle: "Cancel")
             guard confirm.runModal() == .alertFirstButtonReturn else { return }
+            // Close anything showing a record that's about to be replaced.
+            state.sheet = nil
+            state.selectedFirearmID = nil
+            state.selectedLotID = nil
+            state.selectedTripID = nil
+            state.selectedGearID = nil
+            state.selection = .overview
             let safety = try BackupService.restore(from: url, into: context, appVersion: AppInfo.version,
                                                    safetyBackupDirectory: AppInfo.safetyBackupDirectory)
+            try? AutoBackupPolicy.pruneSafetyBackups(directory: AppInfo.safetyBackupDirectory, keep: 5)
             let done = NSAlert()
             done.messageText = "Library restored"
             done.informativeText = "Your previous data was saved as “\(safety.lastPathComponent)”."

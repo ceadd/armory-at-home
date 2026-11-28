@@ -19,7 +19,7 @@ struct PurchaseSummaryPanel: View {
                 } else {
                     line("Subtotal", Formatters.money(b.subtotal, currency: currency))
                 }
-                ForEach(b.taxLines, id: \.label) { t in
+                ForEach(Array(b.taxLines.enumerated()), id: \.offset) { _, t in
                     line("\(t.label) \(Formatters.percent(t.rate))", Formatters.money(t.amount, currency: currency))
                 }
                 Divider()

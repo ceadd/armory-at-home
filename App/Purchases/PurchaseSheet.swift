@@ -321,7 +321,7 @@ struct PurchaseSheet: View {
                     saveError = "Rounds left must be between 0 and \(Formatters.rounds(maxLeft))."
                     return
                 } catch ModelError.quantityBelowUsed(let used) {
-                    saveError = "\(Formatters.rounds(used)) rounds from this purchase were already used on range trips, so the quantity can't be lower than that."
+                    saveError = "\(Formatters.rounds(used)) rounds from this purchase are already used (range trips and corrections), so the quantity can't be lower than that."
                     return
                 } catch { saveError = error.localizedDescription; return }
             } else {
@@ -361,7 +361,7 @@ struct PurchaseSheet: View {
         if let wishID = prefill?.wishlistItemID, let item = wishlist.first(where: { $0.id == wishID }) {
             context.delete(item)
         }
-        try? context.save()
+        context.saveOrAlert()
         dismiss()
     }
 
@@ -377,7 +377,7 @@ struct PurchaseSheet: View {
         w.quantity = qty
         w.notes = notes
         context.insert(w)
-        try? context.save()
+        context.saveOrAlert()
         dismiss()
     }
 }

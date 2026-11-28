@@ -102,7 +102,7 @@ struct FirearmListView: View {
         .confirmDelete(firearm: $pendingDelete) { g in
             if selection == g.id { selection = nil }
             context.delete(g)
-            try? context.save()
+            context.saveOrAlert()
         }
     }
 

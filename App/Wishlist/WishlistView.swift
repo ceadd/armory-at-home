@@ -62,13 +62,13 @@ struct WishlistView: View {
                         Button("Edit…") { state.sheet = .wishlistItem(w.id) }
                         if let url = URL(string: w.url), !w.url.isEmpty { Link("Open Link", destination: url) }
                         Divider()
-                        Button("Delete", role: .destructive) { context.delete(w); try? context.save() }
+                        Button("Delete", role: .destructive) { context.delete(w); context.saveOrAlert() }
                     }
                 } primaryAction: { ids in
                     if let id = ids.first { state.sheet = .wishlistItem(id) }
                 }
                 .onDeleteCommand {
-                    if let id = selection, let w = items.first(where: { $0.id == id }) { context.delete(w); try? context.save() }
+                    if let id = selection, let w = items.first(where: { $0.id == id }) { context.delete(w); context.saveOrAlert() }
                 }
             }
         }

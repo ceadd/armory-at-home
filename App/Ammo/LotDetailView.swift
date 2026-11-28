@@ -31,7 +31,7 @@ struct LotDetailView: View {
                             row("Exchange rate", Formatters.plainNumber(c.exchangeRate))
                         }
                         row("Subtotal", Formatters.money(c.subtotal, currency: currency))
-                        ForEach(c.taxLines, id: \.label) { t in row("\(t.label) \(Formatters.percent(t.rate))", Formatters.money(t.amount, currency: currency)) }
+                        ForEach(Array(c.taxLines.enumerated()), id: \.offset) { _, t in row("\(t.label) \(Formatters.percent(t.rate))", Formatters.money(t.amount, currency: currency)) }
                         Divider()
                         row("Total paid", Formatters.money(c.total, currency: currency)).fontWeight(.semibold)
                         row("Value left", Formatters.money(lot.remainingValue, currency: currency))
