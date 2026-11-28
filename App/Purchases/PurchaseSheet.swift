@@ -65,6 +65,10 @@ struct PurchaseSheet: View {
     }
     private var costResult: CostEntry.Result { cost.evaluate(home: home, presets: presets, required: true) }
     private var selectedCaliber: Caliber? { allCalibers.first { $0.id == caliberID } }
+    private var categorySuggestions: [String] {
+        let all = Array(Set(GearCategories.suggested + gearItems.map(\.category).filter { !$0.isEmpty })).sorted()
+        return gearCategory.isEmpty ? all : all.filter { $0.localizedCaseInsensitiveContains(gearCategory) && $0 != gearCategory }
+    }
     private var caliberLocked: Bool { !(editingLot?.canChangeCaliber ?? true) }
 
     private var canSave: Bool {
@@ -104,6 +108,12 @@ struct PurchaseSheet: View {
         }
         .frame(width: 860, height: 640)
         .moneyDefaults { home, rate, presetID in load(home: home, rate: rate, presetID: presetID) }
+        .onChange(of: caliberID) { _, new in
+            guard !isEditing, prefill?.ammoType == nil,
+                  let last = allCalibers.first(where: { $0.id == new })?.lots?.max(by: { $0.purchaseDate < $1.purchaseDate }) else { return }
+            ammoType = last.ammoType
+            if bulletWeight.isEmpty { bulletWeight = last.bulletWeight }
+        }
         .onChange(of: kind) { _, new in
             if new == .firearm { state.sheet = .editFirearm(nil) }
         }
@@ -161,7 +171,10 @@ struct PurchaseSheet: View {
             } else {
                 Section("Gear") {
                     TextField("Item", text: $gearName, prompt: Text("e.g. Scope, case, magazines"))
-                    TextField("Category", text: $gearCategory, prompt: Text("e.g. Optics"))
+                    TextField("Category", text: $gearCategory, prompt: Text("e.g. Red dot, Magazines, Stock"))
+                        .textInputSuggestions {
+                            ForEach(categorySuggestions, id: \.self) { Text($0).textInputCompletion($0) }
+                        }
                     Picker("For firearm", selection: $gearFirearmID) {
                         Text("None").tag(UUID?.none)
                         ForEach(firearms.filter { $0.status == .owned }.sorted { $0.displayName < $1.displayName }) {
@@ -244,6 +257,7 @@ struct PurchaseSheet: View {
             cost = CostEntry.from(nil, home: home, defaultRate: rate, defaultPresetID: presetID, presets: presets)
             if let p = prefill {
                 caliberID = p.caliberID
+                gearFirearmID = p.firearmID
                 if kind == .ammo { product = p.product } else { gearName = p.product }
                 if let price = p.shelfPrice { cost.priceText = Formatters.plainNumber(price) }
                 if let c = p.currency { cost.currency = c }
@@ -307,6 +321,7 @@ struct PurchaseSheet: View {
             g.notes = notes
             if let breakdown { g.cost = breakdown }
             for a in pending { context.insert(a); a.gear = g }
+            if !isEditing { state.selectedGearID = g.id }
         case .firearm:
             return
         }

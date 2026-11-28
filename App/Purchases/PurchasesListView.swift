@@ -71,7 +71,7 @@ struct PurchasesListView: View {
         switch e.kind {
         case .firearm: state.show(firearm: e.id)
         case .ammo: state.show(lot: e.id)
-        case .gear: state.sheet = .editPurchase(.gear, e.id)
+        case .gear: state.show(gear: e.id)
         }
     }
 }

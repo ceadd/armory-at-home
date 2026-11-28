@@ -21,6 +21,7 @@ struct FirearmDetailView: View {
                     costCard
                     ammoCard
                     roundsCard
+                    gearCard
                     Card(title: "Receipts & documents") {
                         DocumentList(documents: firearm.documents) { $0.firearm = firearm }
                     }
@@ -181,6 +182,32 @@ struct FirearmDetailView: View {
                     .font(.callout).foregroundStyle(.secondary)
                 Button("Show \(cals[0].name)") { state.selection = .caliber(cals[0].id) }.buttonStyle(.link)
             }
+        }
+    }
+
+    private var gearCard: some View {
+        let items = (firearm.gear ?? []).sorted { $0.name < $1.name }
+        let total = items.reduce(Decimal(0)) { $0 + $1.currentValue }
+        return Card(title: "Gear on this firearm") {
+            if items.isEmpty {
+                Text("Scopes, red dots, magazines and the like.").foregroundStyle(.secondary)
+            }
+            ForEach(items) { g in
+                HStack {
+                    Button(g.name.isEmpty ? "Gear" : g.name) { state.show(gear: g.id) }.buttonStyle(.link).lineLimit(1)
+                    Spacer()
+                    Text(Formatters.money(g.currentValue, currency: currency)).monospacedDigit().foregroundStyle(.secondary)
+                }
+            }
+            if !items.isEmpty {
+                Divider()
+                HStack {
+                    Text("With gear").fontWeight(.semibold)
+                    Spacer()
+                    Text(Formatters.money((firearm.estimatedValue ?? firearm.paidTotal) + total, currency: currency)).fontWeight(.semibold).monospacedDigit()
+                }
+            }
+            Button("Add Gear…") { state.sheet = .purchase(.gear, PurchasePrefill(firearmID: firearm.id)) }.controlSize(.small)
         }
     }
 

@@ -38,6 +38,7 @@ struct ArmoryAtHomeApp: App {
         }
         .defaultSize(width: LaunchOptions.current.screenshotRoute == nil ? 1280 : 1440,
                      height: LaunchOptions.current.screenshotRoute == nil ? 820 : 900)
+        .defaultLaunchBehavior(.presented)
         .modelContainer(container)
         .commands { AppCommands(state: state, container: container, updates: updates) }
 

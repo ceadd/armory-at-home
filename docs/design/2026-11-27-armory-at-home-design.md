@@ -104,7 +104,7 @@ One chronological list of everything bought: firearm acquisitions, ammo lots and
 ### 5.6 Range Trips
 List of trips (date, location, rounds fired, ammo cost). **Log Range Trip** sheet: date, location (remembers previous locations), then one row per firearm shot with a rounds stepper (± box size, typeable). For each row the app shows rounds left after and the cost; a warning appears if a caliber will drop below target, with "Add to Wishlist".
 
-Rounds are taken **from the oldest lots first** (FIFO). The trip stores exactly which lots were drawn from, so editing or deleting a trip puts the rounds back into the same lots. A trip can't use more rounds than are on hand (stepper caps; message explains).
+Each row says **which ammo purchase was used** (picked from the boxes logged for that caliber; chosen automatically only when there is just one). The trip stores exactly which lots were drawn from, so editing or deleting a trip puts the rounds back into the same lots. A trip can't use more rounds than are on hand (stepper caps; message explains).
 
 ### 5.7 Wishlist
 Items with name, kind (ammo/firearm/gear), price, currency, tax preset, quantity, optional link and notes. Shows after-tax total per item and a grand total (replaces the Purchase Planner). **Mark as Bought** opens the Log a Purchase sheet pre-filled and removes the wishlist item on save.
@@ -170,7 +170,7 @@ The app checks `https://api.github.com/repos/ceadd/armory-at-home/releases/lates
 
 - Minimum macOS 15, Apple silicon only; App Sandbox on (user-selected file access for backups/attachments, outgoing network for the update check only).
 - Bundle ID `com.ceadd.ArmoryAtHome`; first public version `1.0.0`.
-- Ammo is used oldest-lot-first; no manual lot picking in v1.
+- Range trips name the exact ammo used (changed in 1.0.2 from oldest-first, at the owner's request).
 - A firearm without an estimate counts at its paid price in totals and is flagged.
 - Gear purchases are included so the Purchases view shows total spending.
 - Sold status kept (instead of deleting) so history and totals stay honest.
@@ -180,3 +180,8 @@ The app checks `https://api.github.com/repos/ceadd/armory-at-home/releases/lates
 ## 12. Left to the builder
 
 App icon design (simple, original, no weapon imagery beyond a generic mark); exact colours per caliber; sample data for the demo library; layout details not shown in the mockups; empty states; error message wording.
+
+## 13. Changes after 1.0.0
+
+- **1.0.1** — New ammo purchases can record rounds already used before tracking; cost per round still divides by everything bought.
+- **1.0.2** — Gear is its own sidebar section (scopes, red dots, magazines, grips, stocks…) with paid and estimated value, and a "Gear on this firearm" card. The Overview shows Total value (guns + ammo + gear), Gun collection value, Gear value, Ammo value and Rounds on hand. Range trips pick the exact ammo used per row. Ammo types add Lead, Copper plated and Polymer tip.

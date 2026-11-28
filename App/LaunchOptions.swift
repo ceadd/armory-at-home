@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum ScreenshotRoute: String {
-    case overview, firearm, ammo, purchases, purchaseSheet, rangeTripSheet
+    case overview, firearm, ammo, gear, purchases, purchaseSheet, rangeTripSheet
 }
 
 /// Command-line switches: `-demo` loads sample data into memory; `-screenshotRoute <route>` opens a screen for README shots.

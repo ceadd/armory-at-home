@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2
+
+- **Gear** has its own section in the sidebar: scopes, red dots, magazines, grips, stocks and more, with paid and estimated value. Each firearm shows the gear on it.
+- **Overview** now shows Total value (guns, ammo and gear), Gun collection value, Gear value, Ammo value and Rounds on hand.
+- **Range trips**: pick exactly which ammo you shot on each row. The app no longer assumes the oldest box.
+- **Ammo types**: added Lead, Copper plated and Polymer tip. New purchases start with the type and bullet weight you used last for that caliber.
+
 ## 1.0.1
 
 - When logging ammo, you can now say some of it was already used before you started tracking. Enter how many rounds are left; cost per round still counts everything you paid for.

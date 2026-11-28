@@ -11,6 +11,7 @@ struct RootView: View {
     @Query private var lots: [AmmoLot]
     @Query private var calibers: [Caliber]
     @Query private var presets: [TaxPreset]
+    @Query private var gear: [GearItem]
     @State private var routed = false
 
     var body: some View {
@@ -40,6 +41,7 @@ struct RootView: View {
         case .overview: OverviewView()
         case .firearms: FirearmsSection()
         case .ammunition: AmmoSection()
+        case .gear: GearSection()
         case .purchases: PurchasesListView()
         case .rangeTrips: RangeTripsSection()
         case .wishlist: WishlistView()
@@ -107,6 +109,9 @@ struct RootView: View {
             state.selectedLotID = lots.first { $0.product.hasPrefix("Hornady") }?.id
         case .purchases:
             state.selection = .purchases
+        case .gear:
+            state.selection = .gear
+            state.selectedGearID = gear.first { $0.name.hasPrefix("Leupold") }?.id
         case .purchaseSheet:
             state.selection = .overview
             var p = PurchasePrefill(caliberID: calibers.first { $0.name == "9mm" }?.id, product: "Federal American Eagle 115 gr FMJ")

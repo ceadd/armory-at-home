@@ -11,12 +11,14 @@ struct RangeTripSheet: View {
     @Query private var trips: [RangeTrip]
     @Query private var firearms: [Firearm]
     @Query private var allCalibers: [Caliber]
+    @Query private var allLots: [AmmoLot]
     @AppStorage(SettingsKeys.homeCurrency) private var currency = SettingsDefaults.homeCurrency
 
     struct Line: Identifiable {
         let id = UUID()
         var firearmID: UUID?
         var caliberID: UUID?
+        var lotID: UUID?
         var roundsText = "50"
         var rounds: Int? { Int(roundsText.trimmingCharacters(in: .whitespaces)) }
     }
@@ -32,39 +34,45 @@ struct RangeTripSheet: View {
     private var existing: RangeTrip? { trips.first { $0.id == tripID } }
     private var ownedFirearms: [Firearm] { firearms.filter { $0.status == .owned }.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending } }
     private var calibers: [Caliber] { allCalibers.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
-    private var previousLocations: [String] {
-        Array(Set(trips.map(\.location).filter { !$0.isEmpty })).sorted()
-    }
+    private var previousLocations: [String] { Array(Set(trips.map(\.location).filter { !$0.isEmpty })).sorted() }
 
-    /// Rounds available for a caliber, counting this trip's own rounds as available again when editing.
+    // MARK: Stock maths (this trip's own rounds count as available again when editing)
+
+    private func ownRounds(in lot: AmmoLot) -> Int {
+        (existing?.entries ?? []).flatMap { $0.draws ?? [] }.filter { $0.lot?.id == lot.id }.reduce(0) { $0 + $1.rounds }
+    }
+    private func available(_ lot: AmmoLot) -> Int { lot.quantityRemaining + ownRounds(in: lot) }
     private func available(_ c: Caliber) -> Int {
         let mine = (existing?.entries ?? []).filter { $0.caliber?.id == c.id }.reduce(0) { $0 + $1.rounds }
         return c.roundsOnHand + mine
     }
+    private func requested(_ lot: AmmoLot) -> Int { lines.filter { $0.lotID == lot.id }.reduce(0) { $0 + ($1.rounds ?? 0) } }
+    private func requested(_ c: Caliber) -> Int { lines.filter { $0.caliberID == c.id }.reduce(0) { $0 + ($1.rounds ?? 0) } }
 
-    private func requested(_ c: Caliber) -> Int {
-        lines.filter { $0.caliberID == c.id }.reduce(0) { $0 + ($1.rounds ?? 0) }
+    /// Boxes of a caliber that can be picked: anything with rounds left, plus boxes this trip already used.
+    private func choices(for caliberID: UUID?) -> [AmmoLot] {
+        guard let c = allCalibers.first(where: { $0.id == caliberID }) else { return [] }
+        return Inventory.orderedForUse(c.lots ?? []).filter { available($0) > 0 }
     }
 
-    private func estimatedCost(_ line: Line) -> Decimal {
-        guard let c = allCalibers.first(where: { $0.id == line.caliberID }), let r = line.rounds, r > 0 else { return 0 }
-        var needed = r
-        var cost: Decimal = 0
-        for lot in Inventory.orderedForUse(c.lots ?? []) where needed > 0 {
-            let take = min(needed, lot.quantityRemaining)
-            cost += Decimal(take) * lot.costPerRound
-            needed -= take
-        }
-        return cost.roundedToCents()
+    private func lotLabel(_ lot: AmmoLot) -> String {
+        let name = lot.product.isEmpty ? "Bought \(lot.purchaseDate.formatted(date: .abbreviated, time: .omitted))" : lot.product
+        return "\(name) · \(Formatters.rounds(available(lot))) left · \(Formatters.perRound(lot.costPerRound, currency: currency))/rd"
+    }
+
+    private func cost(_ line: Line) -> Decimal {
+        guard let lot = allLots.first(where: { $0.id == line.lotID }), let r = line.rounds, r > 0 else { return 0 }
+        return (Decimal(r) * lot.costPerRound).roundedToCents()
     }
 
     private var problems: [String] {
         var out: [String] = []
         if lines.isEmpty { out.append("Add at least one firearm or caliber.") }
-        for line in lines where line.caliberID == nil { _ = line; out.append("Pick a caliber for each row."); break }
-        for line in lines where (line.rounds ?? 0) <= 0 { _ = line; out.append("Rounds must be a whole number above 0."); break }
-        for c in calibers where requested(c) > available(c) {
-            out.append("Only \(Formatters.rounds(available(c))) rounds of \(c.name) on hand.")
+        if lines.contains(where: { $0.caliberID == nil }) { out.append("Pick a caliber for each row.") }
+        if lines.contains(where: { $0.caliberID != nil && $0.lotID == nil }) { out.append("Pick which ammo you used for each row.") }
+        if lines.contains(where: { ($0.rounds ?? 0) <= 0 }) { out.append("Rounds must be a whole number above 0.") }
+        for lot in allLots where requested(lot) > available(lot) {
+            out.append("Only \(Formatters.rounds(available(lot))) rounds left in \(lot.product.isEmpty ? "that box" : lot.product).")
         }
         return out
     }
@@ -73,7 +81,7 @@ struct RangeTripSheet: View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(tripID == nil ? "Log Range Trip" : "Edit Range Trip").font(.title3.weight(.semibold))
-                Text("Rounds come out of your oldest purchases first, so costs stay accurate.").foregroundStyle(.secondary)
+                Text("Pick the ammo you shot so the right box goes down and the cost is exact.").foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
@@ -88,10 +96,8 @@ struct RangeTripSheet: View {
                         }
                 }
                 Section("What did you shoot?") {
-                    ForEach($lines) { $line in
-                        lineRow($line)
-                    }
-                    Button("Add Another Firearm") { lines.append(Line()) }
+                    ForEach($lines) { $line in lineRow($line) }
+                    Button("Add Another") { lines.append(Line()) }
                 }
                 ForEach(calibers.filter { c in requested(c) > 0 && c.targetRounds > 0 && available(c) - requested(c) < c.targetRounds && requested(c) <= available(c) }) { c in
                     HStack {
@@ -115,7 +121,7 @@ struct RangeTripSheet: View {
                 }
                 VStack(alignment: .leading) {
                     Text("Ammo cost of this trip").font(.caption).foregroundStyle(.secondary)
-                    Text(Formatters.money(lines.reduce(Decimal(0)) { $0 + estimatedCost($1) }, currency: currency)).font(.title2.weight(.semibold)).monospacedDigit()
+                    Text(Formatters.money(lines.reduce(Decimal(0)) { $0 + cost($1) }, currency: currency)).font(.title2.weight(.semibold)).monospacedDigit()
                 }
                 Spacer()
                 if let first = problems.first {
@@ -126,7 +132,7 @@ struct RangeTripSheet: View {
             }
             .padding(16)
         }
-        .frame(width: 720, height: 640)
+        .frame(width: 760, height: 660)
         .onAppear(perform: load)
         .alert("Couldn't save trip", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
             Button("OK") { error = nil }
@@ -136,17 +142,18 @@ struct RangeTripSheet: View {
     private func lineRow(_ line: Binding<Line>) -> some View {
         let l = line.wrappedValue
         let gun = firearms.first { $0.id == l.firearmID }
-        let options = gun.map { $0.sortedCalibers } ?? calibers
-        let caliber = allCalibers.first { $0.id == l.caliberID }
-        let step = caliber.flatMap { c in Inventory.orderedForUse(c.lots ?? []).last?.roundsPerBox }.flatMap { $0 > 0 ? $0 : nil } ?? 50
-        return VStack(alignment: .leading, spacing: 6) {
+        let caliberOptions = gun.map { $0.sortedCalibers } ?? calibers
+        let lotOptions = choices(for: l.caliberID)
+        let lot = allLots.first { $0.id == l.lotID }
+        let step = lot.flatMap { $0.roundsPerBox > 0 ? $0.roundsPerBox : nil } ?? 50
+        return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
                 Picker("Firearm", selection: line.firearmID) {
                     Text("No firearm").tag(UUID?.none)
                     ForEach(ownedFirearms) { Text($0.displayName).tag(Optional($0.id)) }
                 }
                 .labelsHidden()
-                .frame(minWidth: 180)
+                .frame(minWidth: 170)
                 .onChange(of: l.firearmID) { _, new in
                     let cals = firearms.first { $0.id == new }?.sortedCalibers ?? []
                     if cals.count == 1 { line.wrappedValue.caliberID = cals[0].id }
@@ -154,10 +161,15 @@ struct RangeTripSheet: View {
                 }
                 Picker("Caliber", selection: line.caliberID) {
                     Text("Caliber…").tag(UUID?.none)
-                    ForEach(options) { Text($0.name).tag(Optional($0.id)) }
+                    ForEach(caliberOptions) { Text($0.name).tag(Optional($0.id)) }
                 }
                 .labelsHidden()
                 .frame(width: 120)
+                .onChange(of: l.caliberID) { _, new in
+                    let options = choices(for: new)
+                    if let id = line.wrappedValue.lotID, options.contains(where: { $0.id == id }) { return }
+                    line.wrappedValue.lotID = options.count == 1 ? options[0].id : nil
+                }
                 Spacer()
                 Button {
                     line.wrappedValue.roundsText = "\(max((l.rounds ?? 0) - step, 0))"
@@ -179,12 +191,22 @@ struct RangeTripSheet: View {
                     .foregroundStyle(.secondary)
                     .accessibilityLabel("Remove this row")
             }
-            if let c = caliber {
-                let left = available(c) - requested(c)
-                Text(left >= 0 ? "\(Formatters.rounds(left)) \(c.name) left after · costs \(Formatters.money(estimatedCost(l), currency: currency))"
-                               : "\(Formatters.rounds(-left)) more than you have on hand")
+            if l.caliberID != nil {
+                if lotOptions.isEmpty {
+                    Text("No ammo of this caliber is logged. Log a purchase first.").font(.caption).foregroundStyle(.red)
+                } else {
+                    Picker("Ammo used", selection: line.lotID) {
+                        Text("Choose which ammo…").tag(UUID?.none)
+                        ForEach(lotOptions) { Text(lotLabel($0)).tag(Optional($0.id)) }
+                    }
+                }
+            }
+            if let lot {
+                let left = available(lot) - requested(lot)
+                Text(left >= 0 ? "\(Formatters.rounds(left)) left in this box after · costs \(Formatters.money(cost(l), currency: currency))"
+                               : "\(Formatters.rounds(-left)) more than this box has")
                     .font(.caption)
-                    .foregroundStyle(requested(c) > available(c) ? Color.red : Color.secondary)
+                    .foregroundStyle(left < 0 ? Color.red : Color.secondary)
             }
         }
         .padding(.vertical, 4)
@@ -196,12 +218,12 @@ struct RangeTripSheet: View {
         if let t = existing {
             date = t.date; location = t.location; notes = t.notes
             lines = (t.entries ?? []).sorted { $0.createdAt < $1.createdAt }.map {
-                Line(firearmID: $0.firearm?.id, caliberID: $0.caliber?.id, roundsText: "\($0.rounds)")
+                Line(firearmID: $0.firearm?.id, caliberID: $0.caliber?.id, lotID: $0.chosenLot?.id, roundsText: "\($0.rounds)")
             }
         } else if !prefillLines.isEmpty {
             lines = prefillLines.compactMap { p in
-                guard let g = firearms.first(where: { $0.displayName.hasPrefix(p.firearmName) }) else { return nil }
-                return Line(firearmID: g.id, caliberID: g.sortedCalibers.first?.id, roundsText: "\(p.rounds)")
+                guard let g = firearms.first(where: { $0.displayName.hasPrefix(p.firearmName) }), let c = g.sortedCalibers.first else { return nil }
+                return Line(firearmID: g.id, caliberID: c.id, lotID: choices(for: c.id).last?.id, roundsText: "\(p.rounds)")
             }
             location = previousLocations.first ?? ""
         } else {
@@ -214,7 +236,7 @@ struct RangeTripSheet: View {
         let trip = existing ?? RangeTrip()
         let tripLines: [TripLine] = lines.compactMap { l in
             guard let c = allCalibers.first(where: { $0.id == l.caliberID }), let r = l.rounds else { return nil }
-            return TripLine(firearm: firearms.first { $0.id == l.firearmID }, caliber: c, rounds: r)
+            return TripLine(firearm: firearms.first { $0.id == l.firearmID }, caliber: c, rounds: r, lot: allLots.first { $0.id == l.lotID })
         }
         do {
             try RangeTripEditor.save(trip, lines: tripLines, in: context)
@@ -224,8 +246,8 @@ struct RangeTripSheet: View {
             try? context.save()
             state.selectedTripID = trip.id
             dismiss()
-        } catch let InventoryError.insufficientRounds(caliber, available, _) {
-            error = "Only \(Formatters.rounds(available)) rounds of \(caliber) on hand."
+        } catch let InventoryError.insufficientRounds(name, available, _) {
+            error = "Only \(Formatters.rounds(available)) rounds left in \(name)."
         } catch {
             self.error = error.localizedDescription
         }

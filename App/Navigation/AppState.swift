@@ -5,6 +5,7 @@ import Observation
 /// What a purchase sheet starts with (Buy Again, Mark as Bought, screenshots).
 struct PurchasePrefill {
     var caliberID: UUID?
+    var firearmID: UUID? = nil
     var product = ""
     var shelfPrice: Decimal?
     var currency: String?
@@ -55,6 +56,7 @@ enum ActiveSheet: Identifiable {
     var selectedFirearmID: UUID?
     var selectedLotID: UUID?
     var selectedTripID: UUID?
+    var selectedGearID: UUID?
     var focusSearchToken = 0
 
     /// ⌘N: add whatever fits the section being looked at.
@@ -62,6 +64,7 @@ enum ActiveSheet: Identifiable {
         switch selection {
         case .firearms, .overview, nil: sheet = .editFirearm(nil)
         case .ammunition, .purchases: sheet = .purchase(.ammo, nil)
+        case .gear: sheet = .purchase(.gear, nil)
         case let .caliber(id): sheet = .purchase(.ammo, PurchasePrefill(caliberID: id))
         case .rangeTrips: sheet = .rangeTrip(nil)
         case .wishlist: sheet = .wishlistItem(nil)
@@ -71,6 +74,11 @@ enum ActiveSheet: Identifiable {
     func show(firearm id: UUID) {
         selection = .firearms
         selectedFirearmID = id
+    }
+
+    func show(gear id: UUID) {
+        selection = .gear
+        selectedGearID = id
     }
 
     func show(lot id: UUID) {

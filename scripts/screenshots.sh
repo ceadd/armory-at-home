@@ -11,13 +11,20 @@ OUT=docs/screenshots
 mkdir -p "$OUT"
 
 for mode in light dark; do
-  for route in overview firearm ammo purchases purchaseSheet rangeTripSheet; do
+  for route in overview firearm ammo gear purchases purchaseSheet rangeTripSheet; do
     pkill -f "Armory At Home.app/Contents/MacOS" 2>/dev/null || true
     sleep 1
     open -n "$APP" --args -demo -screenshotRoute "$route" -appearance "$mode"
-    sleep 4
-    ID=$(swift scripts/window-id.swift "Armory At Home")
-    if ! screencapture -o -x -l "$ID" "$OUT/$route-$mode.png"; then
+    sleep 3
+    open "$APP"   # a reopen makes macOS show the window even when the launch happened in the background
+    sleep 2
+    ok=0
+    for attempt in 1 2 3; do
+      ID=$(swift scripts/window-id.swift "Armory At Home" 2>/dev/null || true)
+      if [[ -n "$ID" ]] && screencapture -o -x -l "$ID" "$OUT/$route-$mode.png" 2>/dev/null; then ok=1; break; fi
+      open "$APP"; sleep 2
+    done
+    if [[ $ok -ne 1 ]]; then
       echo "Capture failed. Give your terminal Screen Recording permission and run again." >&2
       exit 1
     fi

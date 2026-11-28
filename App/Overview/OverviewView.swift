@@ -9,13 +9,14 @@ struct OverviewView: View {
     @Query private var lots: [AmmoLot]
     @Query private var trips: [RangeTrip]
     @Query private var adjustments: [StockAdjustment]
+    @Query private var gear: [GearItem]
     @AppStorage(SettingsKeys.homeCurrency) private var currency = SettingsDefaults.homeCurrency
 
     var body: some View {
-        if firearms.isEmpty && lots.isEmpty {
+        if firearms.isEmpty && lots.isEmpty && gear.isEmpty {
             WelcomeView()
         } else {
-            let stats = OverviewStats.compute(firearms: firearms, calibers: calibers, now: .now)
+            let stats = OverviewStats.compute(firearms: firearms, calibers: calibers, gear: gear, now: .now)
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     statRow(stats)
@@ -34,7 +35,7 @@ struct OverviewView: View {
                                 AttentionList(items: stats.attention, onSelect: open)
                             }
                             Card(title: "Recent activity") {
-                                ActivityList(items: ActivityFeed.recent(firearms: firearms, lots: lots, trips: trips, adjustments: adjustments, limit: 6))
+                                ActivityList(items: ActivityFeed.recent(firearms: firearms, lots: lots, trips: trips, adjustments: adjustments, gear: gear, limit: 6))
                             }
                         }
                         .frame(minWidth: 280, idealWidth: 340, maxWidth: 380)
@@ -51,21 +52,25 @@ struct OverviewView: View {
         let diff = s.collectionValue - s.paidTotal
         let restricted = s.classificationCounts[.restricted, default: 0] + s.classificationCounts[.prohibited, default: 0]
         return HStack(spacing: 14) {
-            StatCard(title: "Collection value", value: Formatters.moneyShort(s.collectionValue, currency: currency)) {
+            StatCard(title: "Total value", value: Formatters.moneyShort(s.totalValue, currency: currency)) {
+                Text("Guns, ammo and gear")
+            }
+            StatCard(title: "Gun collection value", value: Formatters.moneyShort(s.collectionValue, currency: currency)) {
                 HStack(spacing: 4) {
-                    Text("Paid \(Formatters.moneyShort(s.paidTotal, currency: currency)) ·")
+                    Text("\(s.firearmCount) firearm\(s.firearmCount == 1 ? "" : "s")\(restricted > 0 ? " (\(restricted) restricted)" : "") ·")
                     Text(Formatters.signedMoney(diff, currency: currency, short: true))
                         .foregroundStyle(diff < 0 ? Color.red : Color.green)
                 }
+                .help("Paid \(Formatters.moneyShort(s.paidTotal, currency: currency))")
             }
-            StatCard(title: "Firearms", value: "\(s.firearmCount)") {
-                Text(restricted > 0 ? "\(s.firearmCount - restricted) non-restricted · \(restricted) restricted" : "All non-restricted")
-            }
-            StatCard(title: "Rounds on hand", value: Formatters.rounds(s.roundsOnHand)) {
-                Text("Across \(s.calibers.filter { $0.rounds > 0 }.count) calibers")
+            StatCard(title: "Gear value", value: Formatters.moneyShort(s.gearValue, currency: currency)) {
+                Text("\(s.gearCount) item\(s.gearCount == 1 ? "" : "s") · paid \(Formatters.moneyShort(s.gearPaid, currency: currency))")
             }
             StatCard(title: "Ammo value", value: Formatters.moneyShort(s.ammoValue, currency: currency)) {
                 Text("Avg \(Formatters.perRound(s.averageCostPerRound, currency: currency)) per round")
+            }
+            StatCard(title: "Rounds on hand", value: Formatters.rounds(s.roundsOnHand)) {
+                Text("Across \(s.calibers.filter { $0.rounds > 0 }.count) calibers")
             }
         }
     }

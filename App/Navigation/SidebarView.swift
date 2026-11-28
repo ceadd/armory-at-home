@@ -8,6 +8,7 @@ struct SidebarView: View {
     @Query private var allCalibers: [Caliber]
     @Query private var firearms: [Firearm]
     @Query private var wishlist: [WishlistItem]
+    @Query private var gear: [GearItem]
     @State private var caliberToDelete: Caliber?
     private var calibers: [Caliber] { allCalibers.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
     @State private var blockedMessage: String?
@@ -91,6 +92,8 @@ struct SidebarView: View {
             return n > 0 ? Text(Formatters.rounds(n)) : nil
         case .wishlist:
             return wishlist.isEmpty ? nil : Text("\(wishlist.count)")
+        case .gear:
+            return gear.isEmpty ? nil : Text("\(gear.count)")
         default:
             return nil
         }

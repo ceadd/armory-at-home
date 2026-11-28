@@ -29,14 +29,17 @@ Spreadsheets for a collection start out fine and slowly fall behind: totals have
 | <img src="docs/screenshots/firearm-light.png" alt="A firearm's details"> | <img src="docs/screenshots/ammo-light.png" alt="Ammunition grouped by caliber"> |
 | **Firearms** — serial numbers (hidden until you click), classification, what you paid vs. what it's worth, photos, receipts, round count. | **Ammunition** — every purchase tracked on its own, grouped by caliber, with exact cost per round and a stock target for each caliber. |
 | <img src="docs/screenshots/purchaseSheet-light.png" alt="Logging a purchase with taxes worked out"> | <img src="docs/screenshots/rangeTripSheet-dark.png" alt="Logging a range trip"> |
-| **Purchases** — GST, PST, HST and QST worked out for you, plus US-dollar purchases converted to your currency. See how a price compares to what you usually pay. | **Range trips** — say what you shot and the rounds come out of stock, oldest boxes first, so the cost of every trip is exact. |
+| **Purchases** — GST, PST, HST and QST worked out for you, plus US-dollar purchases converted to your currency. See how a price compares to what you usually pay. | **Range trips** — pick the exact ammo you shot (the Russian surplus one day, the Chinese surplus the next) and that box goes down, so the cost of every trip is exact. |
+| <img src="docs/screenshots/gear-light.png" alt="Gear grouped by category"> | |
+| **Gear** — scopes, red dots, magazines, grips, stocks and more, with what you paid, what it's worth, and which firearm it's on. | |
 
 Also included:
 
-- **Overview** with collection value, rounds on hand, ammo value and a *Needs attention* list (low stock, missing receipts, values that are out of date).
+- **Overview** with total value (guns, ammo and gear together), gun collection value, gear value, ammo value, rounds on hand and a *Needs attention* list (low stock, missing receipts, values that are out of date).
 - **Purchases** history of everything you've bought, with totals by year and kind.
 - **Wishlist** to plan what to buy next with after-tax totals. Mark an item as bought and it becomes a purchase.
 - **Calibers** with their own stock targets, colours and history.
+- **Ammo already partly used?** When you log an older box, enter how many rounds are left; cost per round still counts everything you paid for.
 - **Light and dark mode**, keyboard shortcuts and VoiceOver support.
 
 <picture>
