@@ -127,3 +127,25 @@ private func day(_ s: String) -> Date { ISO8601DateFormatter().date(from: s + "T
     #expect(items[1].roundsDelta == 500)
     #expect(items[1].title == "Purchased 9mm · 500 rds")
 }
+
+@MainActor @Test func gearAndTotalValue() throws {
+    let ctx = try makeTestContext()
+    let gun = firearm(ctx, "Alpha", paid: 1000, estimate: 900, document: true)
+    let nine = caliber(ctx, "9mm", target: 0, rounds: 180, total: d("68.40"))
+    let scope = GearItem(); scope.name = "Scope"; scope.cost = .plain(600, currency: "CAD"); ctx.insert(scope)       // no estimate → paid
+    let dot = GearItem(); dot.name = "Red dot"; dot.cost = .plain(300, currency: "CAD"); dot.estimatedValue = 250; ctx.insert(dot)
+    let s = OverviewStats.compute(firearms: [gun], calibers: [nine], gear: [scope, dot], now: now)
+    #expect(s.collectionValue == 900)
+    #expect(s.gearValue == 850)
+    #expect(s.gearPaid == 900)
+    #expect(s.gearCount == 2)
+    #expect(s.ammoValue == d("68.40"))
+    #expect(s.totalValue == d("1818.40"))
+}
+
+@MainActor @Test func activityIncludesGear() throws {
+    let ctx = try makeTestContext()
+    let scope = GearItem(); scope.name = "Scope"; scope.purchaseDate = daysAgo(1); ctx.insert(scope)
+    let items = ActivityFeed.recent(firearms: [], lots: [], trips: [], adjustments: [], gear: [scope], limit: 5)
+    #expect(items.map(\.title) == ["Bought Scope"])
+}

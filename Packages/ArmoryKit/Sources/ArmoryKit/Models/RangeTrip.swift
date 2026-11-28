@@ -33,4 +33,11 @@ import SwiftData
     public var ammoCost: Decimal {
         (draws ?? []).reduce(Decimal(0)) { $0 + Decimal($1.rounds) * $1.costPerRoundAtTime }.roundedToCents()
     }
+
+    /// The ammo purchase this entry used, when all its rounds came from one (still existing) purchase.
+    public var chosenLot: AmmoLot? {
+        let lots = (draws ?? []).compactMap(\.lot)
+        guard let first = lots.first, lots.count == (draws ?? []).count, lots.allSatisfy({ $0 === first }) else { return nil }
+        return first
+    }
 }

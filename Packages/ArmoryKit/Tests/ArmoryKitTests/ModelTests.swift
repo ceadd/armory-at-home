@@ -126,3 +126,11 @@ let bcTaxes = [TaxComponent(label: "GST", rate: d("0.05")), TaxComponent(label: 
     #expect((lot.adjustments ?? []).isEmpty)
     #expect(lot.quantityRemaining == 100)
 }
+
+@Test func ammoTypesIncludeLead() {
+    #expect(AmmoType.allCases.map(\.displayName).contains("Lead"))
+    #expect(AmmoType(rawValue: "lead")?.displayName == "Lead")
+    #expect(AmmoType(rawValue: "copperPlated")?.displayName == "Copper plated")
+    #expect(AmmoType(rawValue: "polymerTip")?.displayName == "Polymer tip")
+    #expect(AmmoType(rawValue: "softPoint") == .softPoint) // existing stored values still read
+}

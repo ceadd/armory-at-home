@@ -5,15 +5,18 @@ public struct TripLine: Equatable {
     public var firearm: Firearm?
     public var caliber: Caliber
     public var rounds: Int
+    /// The exact ammo used. When nil, rounds come from the oldest purchases first.
+    public var lot: AmmoLot?
 
-    public init(firearm: Firearm?, caliber: Caliber, rounds: Int) {
+    public init(firearm: Firearm?, caliber: Caliber, rounds: Int, lot: AmmoLot? = nil) {
         self.firearm = firearm
         self.caliber = caliber
         self.rounds = rounds
+        self.lot = lot
     }
 
     public static func == (lhs: TripLine, rhs: TripLine) -> Bool {
-        lhs.firearm?.id == rhs.firearm?.id && lhs.caliber.id == rhs.caliber.id && lhs.rounds == rhs.rounds
+        lhs.firearm?.id == rhs.firearm?.id && lhs.caliber.id == rhs.caliber.id && lhs.rounds == rhs.rounds && lhs.lot?.id == rhs.lot?.id
     }
 }
 
@@ -28,6 +31,7 @@ public struct TripLine: Equatable {
         // Nothing about what was shot changed (e.g. only the date or location): keep the draws as they are.
         let unchanged = oldEntries.count == lines.count && zip(oldEntries, lines).allSatisfy { e, l in
             e.firearm?.id == l.firearm?.id && e.caliber?.id == l.caliber.id && e.rounds == l.rounds
+                && (l.lot == nil || e.chosenLot?.id == l.lot?.id)
         }
         if unchanged && trip.modelContext != nil {
             try context.save()
@@ -44,15 +48,28 @@ public struct TripLine: Equatable {
         }
         Inventory.revert(liveDraws)
 
-        // Check every caliber against stock (lines sharing a caliber count together).
-        var requested: [UUID: (caliber: Caliber, rounds: Int)] = [:]
+        // Chosen ammo: each purchase must have enough for every line that uses it.
+        var perLot: [UUID: (lot: AmmoLot, rounds: Int)] = [:]
+        var chosenPerCaliber: [UUID: Int] = [:]
         for line in lines {
+            guard let lot = line.lot else { continue }
+            perLot[lot.id, default: (lot, 0)].rounds += line.rounds
+            chosenPerCaliber[line.caliber.id, default: 0] += line.rounds
+        }
+        for (_, request) in perLot where request.rounds > request.lot.quantityRemaining {
+            Inventory.reapply(liveDraws)
+            let name = request.lot.product.isEmpty ? (request.lot.caliber?.name ?? "ammo") : request.lot.product
+            throw InventoryError.insufficientRounds(caliber: name, available: request.lot.quantityRemaining, requested: request.rounds)
+        }
+        // Everything else: oldest first, per caliber (lines sharing a caliber count together).
+        var requested: [UUID: (caliber: Caliber, rounds: Int)] = [:]
+        for line in lines where line.lot == nil {
             requested[line.caliber.id, default: (line.caliber, 0)].rounds += line.rounds
         }
         for (id, request) in requested {
             let kept = (orphans[id] ?? []).reduce(0) { $0 + $1.rounds }
             let needed = max(request.rounds - kept, 0)
-            let available = Inventory.availableRounds(in: request.caliber.lots ?? [])
+            let available = Inventory.availableRounds(in: request.caliber.lots ?? []) - chosenPerCaliber[id, default: 0]
             if needed > available {
                 Inventory.reapply(liveDraws)
                 throw InventoryError.insufficientRounds(caliber: request.caliber.name, available: available + kept, requested: request.rounds)
@@ -65,6 +82,7 @@ public struct TripLine: Equatable {
         trip.entries = []
         for entry in oldEntries { context.delete(entry) }
 
+        var oldestFirst: [(entry: RangeTripEntry, line: TripLine)] = []
         for line in lines {
             let entry = RangeTripEntry()
             entry.firearm = line.firearm
@@ -72,6 +90,16 @@ public struct TripLine: Equatable {
             entry.rounds = line.rounds
             context.insert(entry)
             entry.trip = trip
+            if let lot = line.lot {
+                for draw in try Inventory.draw(line.rounds, caliberName: lot.product, from: [lot]) {
+                    context.insert(draw)
+                    draw.entry = entry
+                }
+            } else {
+                oldestFirst.append((entry, line))
+            }
+        }
+        for (entry, line) in oldestFirst {
             var remaining = line.rounds
             // Reuse rounds from deleted purchases first, at their recorded cost.
             while remaining > 0, var pool = orphans[line.caliber.id], !pool.isEmpty {

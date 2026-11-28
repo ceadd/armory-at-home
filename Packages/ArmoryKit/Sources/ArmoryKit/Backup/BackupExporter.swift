@@ -32,7 +32,8 @@ public enum BackupExporter {
         }
         payload.gear = try context.fetch(FetchDescriptor<GearItem>()).map { g in
             GearDTO(id: g.id, createdAt: g.createdAt, name: g.name, category: g.category, firearmID: g.firearm?.id,
-                    purchaseDate: g.purchaseDate, store: g.store, cost: g.cost.map(CostDTO.init), notes: g.notes)
+                    purchaseDate: g.purchaseDate, store: g.store, cost: g.cost.map(CostDTO.init), notes: g.notes,
+                    estimatedValue: g.estimatedValue.map(ExactDecimal.init), valueUpdatedAt: g.valueUpdatedAt)
         }
         payload.trips = try context.fetch(FetchDescriptor<RangeTrip>()).map {
             TripDTO(id: $0.id, createdAt: $0.createdAt, date: $0.date, location: $0.location, notes: $0.notes)

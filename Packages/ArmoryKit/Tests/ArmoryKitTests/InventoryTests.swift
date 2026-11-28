@@ -164,3 +164,73 @@ private func date(_ s: String) -> Date {
     #expect(other.quantityRemaining == 480)
     #expect(f.trip.ammoCost == d("61.00"))
 }
+
+// MARK: Choosing the exact ammo
+
+@MainActor private struct SurplusFixture {
+    let ctx: ModelContext
+    let cal: Caliber
+    let russian: AmmoLot
+    let chinese: AmmoLot
+    let trip: RangeTrip
+
+    init() throws {
+        let ctx = try makeTestContext()
+        let cal = Caliber(); cal.name = "7.62×54R"; ctx.insert(cal)
+        func lot(_ name: String, _ n: Int, _ total: String, _ day: String) -> AmmoLot {
+            let l = AmmoLot(); l.caliber = cal; l.product = name; l.quantityPurchased = n; l.quantityRemaining = n
+            l.cost = .plain(d(total), currency: "CAD"); l.purchaseDate = date(day); ctx.insert(l); return l
+        }
+        let russian = lot("Russian surplus", 440, "176.00", "2025-01-01") // $0.40, older
+        let chinese = lot("Chinese surplus", 30, "15.00", "2026-01-01")   // $0.50
+        let trip = RangeTrip(); ctx.insert(trip)
+        try ctx.save()
+        self.ctx = ctx; self.cal = cal; self.russian = russian; self.chinese = chinese; self.trip = trip
+    }
+}
+
+@MainActor @Test func usesTheChosenAmmo() throws {
+    let f = try SurplusFixture()
+    try RangeTripEditor.save(f.trip, lines: [TripLine(firearm: nil, caliber: f.cal, rounds: 15, lot: f.chinese)], in: f.ctx)
+    #expect(f.chinese.quantityRemaining == 15)
+    #expect(f.russian.quantityRemaining == 440) // the older box is untouched
+    #expect(f.trip.ammoCost == d("7.50"))
+}
+
+@MainActor @Test func twoTripsTwoDifferentAmmo() throws {
+    let f = try SurplusFixture()
+    try RangeTripEditor.save(f.trip, lines: [TripLine(firearm: nil, caliber: f.cal, rounds: 25, lot: f.russian)], in: f.ctx)
+    let second = RangeTrip()
+    try RangeTripEditor.save(second, lines: [TripLine(firearm: nil, caliber: f.cal, rounds: 15, lot: f.chinese)], in: f.ctx)
+    #expect(f.russian.quantityRemaining == 415)
+    #expect(f.chinese.quantityRemaining == 15)
+    #expect(f.trip.ammoCost == d("10.00"))
+    #expect(second.ammoCost == d("7.50"))
+}
+
+@MainActor @Test func chosenAmmoMustHaveEnough() throws {
+    let f = try SurplusFixture()
+    #expect(throws: InventoryError.insufficientRounds(caliber: "Chinese surplus", available: 30, requested: 50)) {
+        try RangeTripEditor.save(f.trip, lines: [TripLine(firearm: nil, caliber: f.cal, rounds: 50, lot: f.chinese)], in: f.ctx)
+    }
+    #expect(f.chinese.quantityRemaining == 30)
+    #expect(f.russian.quantityRemaining == 440)
+}
+
+@MainActor @Test func changingTheChosenAmmoMovesTheRounds() throws {
+    let f = try SurplusFixture()
+    try RangeTripEditor.save(f.trip, lines: [TripLine(firearm: nil, caliber: f.cal, rounds: 25, lot: f.russian)], in: f.ctx)
+    try RangeTripEditor.save(f.trip, lines: [TripLine(firearm: nil, caliber: f.cal, rounds: 25, lot: f.chinese)], in: f.ctx)
+    #expect(f.russian.quantityRemaining == 440)
+    #expect(f.chinese.quantityRemaining == 5)
+    #expect(f.trip.entries?.first?.chosenLot === f.chinese)
+}
+
+@MainActor @Test func savingSameChosenAmmoChangesNothing() throws {
+    let f = try SurplusFixture()
+    try RangeTripEditor.save(f.trip, lines: [TripLine(firearm: nil, caliber: f.cal, rounds: 25, lot: f.chinese)], in: f.ctx)
+    let drawID = f.trip.entries?.first?.draws?.first?.id
+    try RangeTripEditor.save(f.trip, lines: [TripLine(firearm: nil, caliber: f.cal, rounds: 25, lot: f.chinese)], in: f.ctx)
+    #expect(f.chinese.quantityRemaining == 5)
+    #expect(f.trip.entries?.first?.draws?.first?.id == drawID)
+}

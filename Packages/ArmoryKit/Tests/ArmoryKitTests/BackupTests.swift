@@ -260,3 +260,16 @@ private func footprint() -> Int {
     #expect(m.counts["attachments"] == 25)
     #expect(after - before < 150 * 1024 * 1024, "export kept \((after - before) / 1_048_576) MB after returning (300 MB of photos)")
 }
+
+@MainActor @Test func gearValueSurvivesBackup() throws {
+    let src = try makeTestContext()
+    let g = GearItem(); g.name = "Red dot"; g.category = "Optics"; g.estimatedValue = d("249.99"); g.valueUpdatedAt = Date(timeIntervalSince1970: 1_800_000_000)
+    src.insert(g); try src.save()
+    let file = tmpDir().appending(path: "g.armorybackup")
+    _ = try BackupService.export(from: src, appVersion: "1.0.2", to: file)
+    let dst = try makeTestContext()
+    _ = try BackupService.restore(from: file, into: dst, appVersion: "1.0.2", safetyBackupDirectory: tmpDir())
+    let back = try #require(try dst.fetch(FetchDescriptor<GearItem>()).first)
+    #expect(back.estimatedValue == d("249.99"))
+    #expect(back.valueUpdatedAt == Date(timeIntervalSince1970: 1_800_000_000))
+}

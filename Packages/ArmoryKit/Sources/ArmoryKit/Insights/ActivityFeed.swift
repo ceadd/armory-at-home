@@ -10,7 +10,7 @@ public struct ActivityItem: Identifiable, Equatable {
 }
 
 public enum ActivityFeed {
-    public static func recent(firearms: [Firearm], lots: [AmmoLot], trips: [RangeTrip], adjustments: [StockAdjustment], limit: Int) -> [ActivityItem] {
+    public static func recent(firearms: [Firearm], lots: [AmmoLot], trips: [RangeTrip], adjustments: [StockAdjustment], gear: [GearItem] = [], limit: Int) -> [ActivityItem] {
         var items: [ActivityItem] = []
         items += firearms.map {
             ActivityItem(id: $0.id, date: $0.createdAt, title: "Added \($0.displayName)",
@@ -30,6 +30,10 @@ public enum ActivityFeed {
         items += adjustments.map {
             ActivityItem(id: $0.id, date: $0.date, title: "Adjusted \($0.lot?.product ?? "ammo")",
                          detail: $0.reason, roundsDelta: $0.delta)
+        }
+        items += gear.map {
+            ActivityItem(id: $0.id, date: $0.purchaseDate, title: "Bought \($0.name.isEmpty ? "gear" : $0.name)",
+                         detail: $0.category, roundsDelta: nil)
         }
         return Array(items.sorted { $0.date > $1.date }.prefix(limit))
     }

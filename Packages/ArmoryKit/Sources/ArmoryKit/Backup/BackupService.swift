@@ -147,6 +147,7 @@ public enum BackupError: Error, Equatable {
             let g = GearItem()
             g.id = d.id; g.createdAt = d.createdAt; g.name = d.name; g.category = d.category
             g.purchaseDate = d.purchaseDate; g.store = d.store; g.cost = d.cost?.model; g.notes = d.notes
+            g.estimatedValue = d.estimatedValue?.value; g.valueUpdatedAt = d.valueUpdatedAt
             context.insert(g)
             g.firearm = d.firearmID.flatMap { firearms[$0] }
             gear[d.id] = g

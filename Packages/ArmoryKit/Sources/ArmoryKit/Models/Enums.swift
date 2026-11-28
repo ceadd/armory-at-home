@@ -48,11 +48,14 @@ public enum FirearmStatus: String, CaseIterable, Codable, Sendable {
 }
 
 public enum AmmoType: String, CaseIterable, Codable, Sendable, Identifiable {
-    case fmj, softPoint, hollowPoint, slug, buckshot, birdshot, other
+    case fmj, lead, copperPlated, hollowPoint, softPoint, polymerTip, slug, buckshot, birdshot, other
     public var id: String { rawValue }
     public var displayName: String {
         switch self {
         case .fmj: "FMJ"
+        case .lead: "Lead"
+        case .copperPlated: "Copper plated"
+        case .polymerTip: "Polymer tip"
         case .softPoint: "Soft point"
         case .hollowPoint: "Hollow point"
         case .slug: "Slug"

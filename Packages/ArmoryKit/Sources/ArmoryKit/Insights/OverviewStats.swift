@@ -48,10 +48,15 @@ public struct OverviewStats {
     public let averageCostPerRound: Decimal
     public let calibers: [CaliberSummary]
     public let attention: [AttentionItem]
+    public let gearValue: Decimal
+    public let gearPaid: Decimal
+    public let gearCount: Int
+    /// Guns + ammo + gear.
+    public var totalValue: Decimal { collectionValue + ammoValue + gearValue }
 
     static let staleAfter: TimeInterval = 365 * 86400
 
-    public static func compute(firearms: [Firearm], calibers: [Caliber], now: Date) -> OverviewStats {
+    public static func compute(firearms: [Firearm], calibers: [Caliber], gear: [GearItem] = [], now: Date) -> OverviewStats {
         let owned = firearms.filter { $0.status == .owned }
         let paid = owned.reduce(Decimal(0)) { $0 + $1.paidTotal }
         let value = owned.reduce(Decimal(0)) { $0 + ($1.estimatedValue ?? $1.paidTotal) }
@@ -89,6 +94,9 @@ public struct OverviewStats {
             collectionValue: value, paidTotal: paid, firearmCount: owned.count, classificationCounts: classes,
             roundsOnHand: totalRounds, ammoValue: ammoValue,
             averageCostPerRound: totalRounds > 0 ? ammoValue / Decimal(totalRounds) : 0,
-            calibers: summaries, attention: attention)
+            calibers: summaries, attention: attention,
+            gearValue: gear.reduce(Decimal(0)) { $0 + $1.currentValue },
+            gearPaid: gear.reduce(Decimal(0)) { $0 + $1.paidTotal },
+            gearCount: gear.count)
     }
 }

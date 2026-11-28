@@ -71,6 +71,8 @@ struct AmmoLotDTO: Codable {
 struct GearDTO: Codable {
     var id: UUID; var createdAt: Date; var name: String; var category: String; var firearmID: UUID?
     var purchaseDate: Date; var store: String; var cost: CostDTO?; var notes: String
+    // Added in 1.0.2; missing in older backups.
+    var estimatedValue: ExactDecimal?; var valueUpdatedAt: Date?
 }
 
 struct TripDTO: Codable {
