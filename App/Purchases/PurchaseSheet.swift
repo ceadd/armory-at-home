@@ -27,6 +27,8 @@ struct PurchaseSheet: View {
     @State private var perBoxText = "50"
     @State private var partlyUsed = false
     @State private var leftText = ""
+    @State private var initialLeftText = ""
+    @State private var countReason: CountReason = .usedOffTrip
     @State private var gearName = ""
     @State private var gearCategory = ""
     @State private var gearFirearmID: UUID?
@@ -59,7 +61,13 @@ struct PurchaseSheet: View {
     }
     /// Rounds still on hand for a new purchase that was partly used before it was added.
     private var roundsLeft: Int? {
-        guard kind == .ammo, !isEditing, partlyUsed else { return quantity }
+        guard kind == .ammo else { return quantity }
+        if let lot = editingLot {
+            guard leftText != initialLeftText else { return lot.quantityRemaining }
+            guard let q = quantity, let n = Int(leftText.trimmingCharacters(in: .whitespaces)), n >= 0, n <= q - lot.roundsOnTrips else { return nil }
+            return n
+        }
+        guard partlyUsed else { return quantity }
         guard let q = quantity, let n = Int(leftText.trimmingCharacters(in: .whitespaces)), n >= 0, n <= q else { return nil }
         return n
     }
@@ -154,7 +162,23 @@ struct PurchaseSheet: View {
                     if quantity == nil {
                         Text("Enter whole numbers above 0 (for a loose count, use 1 box × the number of rounds).").font(.caption).foregroundStyle(.red)
                     }
-                    if !isEditing {
+                    if let lot = editingLot {
+                        TextField("Rounds left now", text: $leftText)
+                        if leftText != initialLeftText {
+                            if let left = roundsLeft {
+                                Picker("Why", selection: $countReason) {
+                                    ForEach(CountReason.allCases) { Text($0.label).tag($0) }
+                                }
+                                Text("\(left < lot.quantityRemaining ? "−" : "+")\(Formatters.rounds(Swift.abs(left - lot.quantityRemaining))) rounds. Cost per round doesn't change.")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            } else if let q = quantity {
+                                Text("Enter 0 to \(Formatters.rounds(max(q - lot.roundsOnTrips, 0)))\(lot.roundsOnTrips > 0 ? " (range trips used \(Formatters.rounds(lot.roundsOnTrips)))" : "").")
+                                    .font(.caption).foregroundStyle(.red)
+                            }
+                        } else if lot.roundsUsed > 0 {
+                            Text("\(Formatters.rounds(lot.roundsUsed)) of \(Formatters.rounds(lot.quantityPurchased)) used so far.").font(.caption).foregroundStyle(.secondary)
+                        }
+                    } else {
                         Toggle("Some of this has already been used", isOn: $partlyUsed)
                             .onChange(of: partlyUsed) { _, on in if on && leftText.isEmpty, let q = quantity { leftText = "\(q)" } }
                         if partlyUsed {
@@ -248,6 +272,7 @@ struct PurchaseSheet: View {
                 boxesText = "1"; perBoxText = "\(lot.quantityPurchased)"
             }
             date = lot.purchaseDate; store = lot.store; notes = lot.notes
+            leftText = "\(lot.quantityRemaining)"; initialLeftText = leftText
             cost = CostEntry.from(lot.cost, home: home, defaultRate: rate, defaultPresetID: presetID, presets: presets)
         } else if let g = editingGear {
             gearName = g.name; gearCategory = g.category; gearFirearmID = g.firearm?.id
@@ -287,7 +312,15 @@ struct PurchaseSheet: View {
             guard let q = quantity, let c = selectedCaliber else { return }
             let lot = editingLot ?? AmmoLot()
             if let existing = editingLot {
-                do { try existing.setQuantityPurchased(q) } catch ModelError.quantityBelowUsed(let used) {
+                do {
+                    try existing.setQuantityPurchased(q)
+                    if leftText != initialLeftText, let left = roundsLeft {
+                        try existing.adjustRemaining(to: left, reason: countReason.stored, in: context)
+                    }
+                } catch ModelError.invalidRemaining(let maxLeft) {
+                    saveError = "Rounds left must be between 0 and \(Formatters.rounds(maxLeft))."
+                    return
+                } catch ModelError.quantityBelowUsed(let used) {
                     saveError = "\(Formatters.rounds(used)) rounds from this purchase were already used on range trips, so the quantity can't be lower than that."
                     return
                 } catch { saveError = error.localizedDescription; return }

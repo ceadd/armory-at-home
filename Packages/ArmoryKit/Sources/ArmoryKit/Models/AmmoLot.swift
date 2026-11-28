@@ -44,20 +44,34 @@ import SwiftData
     public var canChangeCaliber: Bool { (draws ?? []).isEmpty }
 
     public static let usedBeforeTrackingReason = "Used before it was added"
+    public static let usedOffTripReason = "Used (not on a range trip)"
+    public static let recountedReason = "Recounted"
 
-    /// For ammo bought a while ago: records how many rounds are left now without logging a range trip.
-    /// Cost per round still divides the price by everything bought, so remaining value stays accurate.
-    public func markUsedBeforeTracking(remaining: Int, in context: ModelContext) throws {
-        guard remaining >= 0, remaining <= quantityRemaining else { throw ModelError.invalidRemaining(max: quantityRemaining) }
-        let used = quantityRemaining - remaining
-        guard used > 0 else { return }
+    /// Rounds from this purchase that range trips are using right now.
+    public var roundsOnTrips: Int { (draws ?? []).reduce(0) { $0 + $1.rounds } }
+
+    /// The most that can be left: what was bought, minus what range trips took.
+    public var maxRemaining: Int { max(quantityPurchased - roundsOnTrips, 0) }
+
+    /// Corrects how many rounds are left (used without a range trip, or miscounted).
+    /// Never changes the quantity bought or the cost per round. Recorded as a stock adjustment.
+    public func adjustRemaining(to remaining: Int, reason: String, date: Date = .now, in context: ModelContext) throws {
+        guard remaining >= 0, remaining <= maxRemaining else { throw ModelError.invalidRemaining(max: maxRemaining) }
+        let delta = remaining - quantityRemaining
+        guard delta != 0 else { return }
         let adj = StockAdjustment()
-        adj.delta = -used
-        adj.reason = Self.usedBeforeTrackingReason
-        adj.date = purchaseDate
+        adj.delta = delta
+        adj.reason = reason
+        adj.date = date
         context.insert(adj)
         adj.lot = self
         quantityRemaining = remaining
+    }
+
+    /// For ammo bought a while ago: records how many rounds are left now without logging a range trip.
+    public func markUsedBeforeTracking(remaining: Int, in context: ModelContext) throws {
+        guard remaining >= 0, remaining <= quantityRemaining else { throw ModelError.invalidRemaining(max: quantityRemaining) }
+        try adjustRemaining(to: remaining, reason: Self.usedBeforeTrackingReason, date: purchaseDate, in: context)
     }
 
     /// Changes the purchased quantity, keeping the rounds already used.

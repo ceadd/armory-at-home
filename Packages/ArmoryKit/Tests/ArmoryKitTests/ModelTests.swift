@@ -134,3 +134,45 @@ let bcTaxes = [TaxComponent(label: "GST", rate: d("0.05")), TaxComponent(label: 
     #expect(AmmoType(rawValue: "polymerTip")?.displayName == "Polymer tip")
     #expect(AmmoType(rawValue: "softPoint") == .softPoint) // existing stored values still read
 }
+
+// MARK: Correcting what's left
+
+@MainActor @Test func adjustingRemainingNeverChangesCostPerRound() throws {
+    let ctx = try makeTestContext()
+    let lot = AmmoLot(); lot.quantityPurchased = 200; lot.quantityRemaining = 200
+    lot.cost = .plain(d("90.00"), currency: "CAD"); ctx.insert(lot)
+    try lot.adjustRemaining(to: 120, reason: AmmoLot.usedOffTripReason, in: ctx)
+    #expect(lot.quantityRemaining == 120)
+    #expect(lot.quantityPurchased == 200)
+    #expect(lot.costPerRound == d("0.45"))
+    try lot.adjustRemaining(to: 150, reason: AmmoLot.recountedReason, in: ctx)   // miscounted: back up
+    #expect(lot.quantityRemaining == 150)
+    #expect(lot.quantityPurchased == 200)
+    #expect(lot.costPerRound == d("0.45"))
+    #expect((lot.adjustments ?? []).map(\.delta).sorted() == [-80, 30])
+}
+
+@MainActor @Test func cannotCountMoreThanWasBought() throws {
+    let ctx = try makeTestContext()
+    let lot = AmmoLot(); lot.quantityPurchased = 200; lot.quantityRemaining = 200; ctx.insert(lot)
+    #expect(throws: ModelError.invalidRemaining(max: 200)) { try lot.adjustRemaining(to: 300, reason: "x", in: ctx) }
+    #expect(throws: ModelError.invalidRemaining(max: 200)) { try lot.adjustRemaining(to: -1, reason: "x", in: ctx) }
+    #expect(lot.quantityPurchased == 200)
+}
+
+@MainActor @Test func rangeTripRoundsLimitTheRecount() throws {
+    let ctx = try makeTestContext()
+    let c = Caliber(); c.name = "9mm"; ctx.insert(c)
+    let lot = AmmoLot(); lot.caliber = c; lot.quantityPurchased = 200; lot.quantityRemaining = 200
+    lot.cost = .plain(90, currency: "CAD"); ctx.insert(lot)
+    let trip = RangeTrip()
+    try RangeTripEditor.save(trip, lines: [TripLine(firearm: nil, caliber: c, rounds: 50, lot: lot)], in: ctx)
+    #expect(lot.roundsOnTrips == 50)
+    #expect(lot.maxRemaining == 150)
+    #expect(throws: ModelError.invalidRemaining(max: 150)) { try lot.adjustRemaining(to: 180, reason: "x", in: ctx) }
+    try lot.adjustRemaining(to: 100, reason: AmmoLot.usedOffTripReason, in: ctx)
+    try RangeTripEditor.delete(trip, in: ctx)  // the 50 go back
+    #expect(lot.quantityRemaining == 150)
+    #expect(lot.quantityRemaining <= lot.quantityPurchased)
+    #expect(lot.roundsUsed >= 0)
+}
