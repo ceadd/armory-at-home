@@ -10,8 +10,23 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ceadd/armory-at-home/releases/latest"><b>Download the latest version</b></a>
+  <a href="https://github.com/ceadd/armory-at-home/releases/latest"><b>⬇︎ Download for Mac</b></a>
+  &nbsp;·&nbsp; Apple silicon · macOS 15+
+  &nbsp;·&nbsp; Made by CEADD
+  &nbsp;·&nbsp; <a href="#-support-armory-at-home">☕ Donate</a>
 </p>
+
+## ☕ Support Armory At Home
+
+> **Armory At Home is free, with no ads, no tracking, and no subscription. It's built and maintained by one person in their spare time.**
+>
+> If it's helped you finally get your collection, ammo and gear out of a spreadsheet, consider sending a few bucks in Bitcoin. Every donation, however small, keeps updates coming: new fixes, features people ask for, and an Apple developer membership so macOS stops warning on first launch.
+>
+> **Bitcoin:** `bc1qcz9j8l67glnq72xmxn82gctz2pc2wapq05cnyw`
+>
+> <details><summary>Show QR code</summary><br><img src="docs/images/bitcoin-qr.png" width="200" alt="Bitcoin QR code for bc1qcz9j8l67glnq72xmxn82gctz2pc2wapq05cnyw"></details>
+>
+> Not into crypto? A ⭐ on this repo helps more people find it, and that's free.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/overview-dark.png">
