@@ -79,9 +79,17 @@ If you have a lot of records, keep a backup.
 
 1. Download `ArmoryAtHome-<version>.dmg` from the [latest release](https://github.com/ceadd/armory-at-home/releases/latest).
 2. Open it and drag **Armory At Home** into **Applications**.
-3. The first time you open it, macOS will say it's from an unidentified developer (the app isn't signed with a paid Apple developer certificate). Open **System Settings › Privacy & Security**, scroll down and click **Open Anyway**. You only need to do this once.
+3. **First launch only:** macOS will say the app is from an unidentified developer, because it isn't signed with a paid Apple developer certificate. Do **one** of these, once:
+   - **Approve it in Settings:** try to open the app, then go to **System Settings › Privacy & Security**, scroll down and click **Open Anyway**.
+   - **Or run this in Terminal**, which removes the download warning flag:
 
-**Updates:** the app tells you when a new version is out and downloads it for you. Drag the new version into Applications to replace the old one. Your library is kept.
+     ```bash
+     xattr -cr "/Applications/Armory At Home.app"
+     ```
+
+After that it opens normally.
+
+**Updates:** the app checks GitHub once a day (you can turn this off in Settings › Updates). When a new version is out, click **Install and Relaunch**. It downloads the update, checks it's genuine, replaces itself, clears the warning flag, and reopens. Your library is kept. Updating from 1.0.3 or earlier to 1.0.4 has to be done by hand one last time (drag the new version into Applications).
 
 **Requirements:** macOS 15 Sequoia or later on a Mac with Apple silicon.
 

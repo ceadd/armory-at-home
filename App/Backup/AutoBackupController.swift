@@ -68,7 +68,9 @@ import SwiftData
     static func resolveFolder() -> URL? {
         guard let data = UserDefaults.standard.data(forKey: SettingsKeys.autoBackupBookmark) else { return nil }
         var stale = false
-        guard let url = try? URL(resolvingBookmarkData: data, options: .withSecurityScope, relativeTo: nil, bookmarkDataIsStale: &stale) else { return nil }
+        // Bookmarks saved by the sandboxed versions may only resolve without the security scope.
+        guard let url = (try? URL(resolvingBookmarkData: data, options: .withSecurityScope, relativeTo: nil, bookmarkDataIsStale: &stale))
+                ?? (try? URL(resolvingBookmarkData: data, options: [], relativeTo: nil, bookmarkDataIsStale: &stale)) else { return nil }
         if stale {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }

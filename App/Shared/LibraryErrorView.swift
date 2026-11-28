@@ -40,9 +40,7 @@ struct LibraryErrorView: View {
 }
 
 enum LibraryFiles {
-    static var storeURL: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appending(path: "ArmoryAtHome.store")
-    }
+    static var storeURL: URL { LibraryLocation.storeURL }
 
     static func moveAside() {
         let stamp = AutoBackupStamp.now

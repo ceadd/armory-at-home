@@ -168,7 +168,7 @@ The app checks `https://api.github.com/repos/ceadd/armory-at-home/releases/lates
 
 ## 11. Calls made during design (check these)
 
-- Minimum macOS 15, Apple silicon only; App Sandbox on (user-selected file access for backups/attachments, outgoing network for the update check only).
+- Minimum macOS 15, Apple silicon only. App Sandbox was on until 1.0.3 and removed in 1.0.4 so updates can install themselves.
 - Bundle ID `com.ceadd.ArmoryAtHome`; first public version `1.0.0`.
 - Range trips name the exact ammo used (changed in 1.0.2 from oldest-first, at the owner's request).
 - A firearm without an estimate counts at its paid price in totals and is flagged.
@@ -185,3 +185,5 @@ App icon design (simple, original, no weapon imagery beyond a generic mark); exa
 
 - **1.0.1** — New ammo purchases can record rounds already used before tracking; cost per round still divides by everything bought.
 - **1.0.2** — Gear is its own sidebar section (scopes, red dots, magazines, grips, stocks…) with paid and estimated value, and a "Gear on this firearm" card. The Overview shows Total value (guns + ammo + gear), Gun collection value, Gear value, Ammo value and Rounds on hand. Range trips pick the exact ammo used per row. Ammo types add Lead, Copper plated and Polymer tip.
+- **1.0.3** — Correcting rounds left never changes cost per round; stability fixes (recovery screen, reported save errors, safe restore).
+- **1.0.4** — In-place updates (download, verify bundle ID/version/signature, swap, `xattr -cr`, relaunch). App Sandbox removed so the app can replace itself; library and settings copied once from the old container to `~/Library/Application Support/Armory At Home`.

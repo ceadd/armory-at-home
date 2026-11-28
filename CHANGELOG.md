@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4
+
+- **Updates install themselves.** Click Install and Relaunch: the app downloads the update, checks it, replaces itself, clears the macOS download warning (`xattr -cr`), and reopens.
+- The app no longer runs in the App Sandbox (needed to replace itself). Your library and settings are copied to `~/Library/Application Support/Armory At Home` the first time 1.0.4 opens. The old copy is left where it was.
+- Note: going from 1.0.3 to 1.0.4 is the last update you install by hand.
+
 ## 1.0.3
 
 - **Correct what's left in a box** from the purchase form or Adjust Count: choose "Used some" or "Miscounted". Cost per round never changes. It's always what you paid ÷ what you bought. (Fixes Adjust Count changing the cost per round when the count went above the quantity bought.)

@@ -15,7 +15,13 @@ struct ArmoryAtHomeApp: App {
         var opened: ModelContainer?
         var failure: String?
         do {
-            let c = try ArmoryStore.makeContainer(inMemory: options.demo)
+            let c: ModelContainer
+            if options.demo {
+                c = try ArmoryStore.makeContainer(inMemory: true)
+            } else {
+                LibraryLocation.migrateFromSandboxIfNeeded()
+                c = try ArmoryStore.makeContainer(url: LibraryLocation.storeURL)
+            }
             try ArmoryStore.seedTaxPresetsIfNeeded(c.mainContext)
             if options.demo { try DemoLibrary.populate(c.mainContext, now: .now) }
             opened = c
