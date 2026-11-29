@@ -61,7 +61,26 @@ import SwiftData
     }
 
     public var photos: [FileAttachment] {
-        (attachments ?? []).filter { $0.kind == .photo }.sorted { $0.addedAt < $1.addedAt }
+        (attachments ?? []).filter { $0.kind == .photo }.sorted { ($0.sortOrder, $0.addedAt) < ($1.sortOrder, $1.addedAt) }
+    }
+    /// The position a newly added photo takes: after all the others.
+    public var nextPhotoOrder: Int { (photos.map(\.sortOrder).max() ?? -1) + 1 }
+
+    /// Moves a photo to `index` (0 makes it the cover) and renumbers the rest.
+    public func movePhoto(_ id: UUID, to index: Int) {
+        var ordered = photos
+        guard let from = ordered.firstIndex(where: { $0.id == id }) else { return }
+        let photo = ordered.remove(at: from)
+        ordered.insert(photo, at: Swift.min(Swift.max(index, 0), ordered.count))
+        for (position, p) in ordered.enumerated() { p.sortOrder = position }
+    }
+
+    /// Deletes a photo for good and renumbers the rest.
+    public func removePhoto(_ photo: FileAttachment, in context: ModelContext) {
+        let remaining = photos.filter { $0.id != photo.id }
+        photo.firearm = nil
+        context.delete(photo)
+        for (position, p) in remaining.enumerated() { p.sortOrder = position }
     }
     public var documents: [FileAttachment] {
         (attachments ?? []).filter { $0.kind == .document }.sorted { $0.addedAt < $1.addedAt }

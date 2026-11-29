@@ -8,9 +8,9 @@ struct FirearmsSection: View {
 
     var body: some View {
         @Bindable var state = state
-        HSplitView {
+        ResizableColumns(key: "firearms", ideal: 320, min: 260, max: 460, otherMin: 420) {
             FirearmListView(selection: $state.selectedFirearmID)
-                .frame(minWidth: 280, idealWidth: 330, maxWidth: 440)
+        } trailing: {
             Group {
                 if let id = state.selectedFirearmID, let firearm = firearms.first(where: { $0.id == id }) {
                     FirearmDetailView(firearm: firearm)
@@ -23,7 +23,7 @@ struct FirearmsSection: View {
                     EmptyStateView(title: "Select a firearm", systemImage: "scope", message: "Pick one from the list to see its details.")
                 }
             }
-            .frame(minWidth: 520, maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .navigationTitle("Firearms")
     }

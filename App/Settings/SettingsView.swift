@@ -61,7 +61,7 @@ struct TaxPresetsEditor: View {
     @State private var selection: UUID?
 
     var body: some View {
-        HSplitView {
+        HStack(spacing: 0) {
             VStack(spacing: 0) {
                 List(selection: $selection) {
                     ForEach(presets) { p in
@@ -86,7 +86,8 @@ struct TaxPresetsEditor: View {
                 .buttonStyle(.borderless)
                 .padding(8)
             }
-            .frame(minWidth: 230, idealWidth: 250)
+            .frame(width: 250)
+            Divider()
             Group {
                 if let p = presets.first(where: { $0.id == selection }) {
                     PresetForm(preset: p).id(p.id)
@@ -94,7 +95,7 @@ struct TaxPresetsEditor: View {
                     Text("Select a tax preset to edit it.").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
-            .frame(minWidth: 300)
+            .frame(maxWidth: .infinity)
         }
     }
 

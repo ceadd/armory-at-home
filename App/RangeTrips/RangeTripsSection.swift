@@ -20,7 +20,7 @@ struct RangeTripsSection: View {
 
     var body: some View {
         @Bindable var state = state
-        HSplitView {
+        ResizableColumns(key: "rangeTrips", ideal: 310, min: 260, max: 440, otherMin: 420) {
             List(selection: $state.selectedTripID) {
                 ForEach(visible) { trip in
                     HStack {
@@ -43,10 +43,10 @@ struct RangeTripsSection: View {
                 }
             }
             .listStyle(.inset)
-            .frame(minWidth: 280, idealWidth: 320, maxWidth: 420)
             .onDeleteCommand {
                 if let id = state.selectedTripID, let t = trips.first(where: { $0.id == id }) { pendingDelete = t }
             }
+        } trailing: {
             Group {
                 if let id = state.selectedTripID, let trip = trips.first(where: { $0.id == id }) {
                     RangeTripDetail(trip: trip) { pendingDelete = trip }
@@ -58,7 +58,7 @@ struct RangeTripsSection: View {
                     EmptyStateView(title: "Select a trip", systemImage: "target", message: "Pick a trip to see what you shot.")
                 }
             }
-            .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .navigationTitle("Range Trips")
         .onAppear { if state.selectedTripID == nil { state.selectedTripID = trips.first?.id } }

@@ -8,9 +8,9 @@ struct AmmoSection: View {
 
     var body: some View {
         @Bindable var state = state
-        HSplitView {
+        ResizableColumns(key: "ammo", side: .trailing, ideal: 340, min: 280, max: 460, otherMin: 400) {
             AmmoListView(selection: $state.selectedLotID)
-                .frame(minWidth: 520, maxWidth: .infinity)
+        } trailing: {
             Group {
                 if let id = state.selectedLotID, let lot = lots.first(where: { $0.id == id }) {
                     LotDetailView(lot: lot).id(lot.id)
@@ -22,7 +22,7 @@ struct AmmoSection: View {
                     EmptyStateView(title: "Select a purchase", systemImage: "shippingbox", message: "Pick a box of ammo to see its details.")
                 }
             }
-            .frame(minWidth: 320, idealWidth: 360, maxWidth: 460, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .navigationTitle("Ammunition")
     }
@@ -124,7 +124,7 @@ struct AmmoListView: View {
     private func row(_ lot: AmmoLot) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(lot.product.isEmpty ? "\(lot.caliber?.name ?? "") ammo" : lot.product).fontWeight(.medium).lineLimit(1)
+                Text(lot.product.isEmpty ? "\(lot.caliber?.name ?? "") ammo" : lot.product).fontWeight(.medium).lineLimit(2)
                 Text("\(lot.purchaseDate.formatted(date: .abbreviated, time: .omitted))\(lot.store.isEmpty ? "" : " · \(lot.store)")")
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
@@ -134,17 +134,17 @@ struct AmmoListView: View {
                     .foregroundStyle(lot.quantityRemaining == 0 ? .secondary : .primary)
                 Text("of \(Formatters.rounds(lot.quantityPurchased))").font(.caption).foregroundStyle(.secondary)
             }
-            .frame(width: 80, alignment: .trailing)
+            .frame(width: 72, alignment: .trailing)
             VStack(alignment: .trailing, spacing: 2) {
                 Text(Formatters.perRound(lot.costPerRound, currency: currency)).monospacedDigit()
                 Text("per rd").font(.caption).foregroundStyle(.secondary)
             }
-            .frame(width: 64, alignment: .trailing)
+            .frame(width: 54, alignment: .trailing)
             VStack(alignment: .trailing, spacing: 2) {
                 Text(Formatters.money(lot.remainingValue, currency: currency)).monospacedDigit()
                 Text("value left").font(.caption).foregroundStyle(.secondary)
             }
-            .frame(width: 86, alignment: .trailing)
+            .frame(width: 74, alignment: .trailing)
         }
         .padding(.vertical, 3)
         .accessibilityElement(children: .combine)

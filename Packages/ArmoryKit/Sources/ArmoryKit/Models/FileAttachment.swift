@@ -14,6 +14,8 @@ import UniformTypeIdentifiers
     /// Size of `data`, so showing it doesn't load the file.
     public var byteCount: Int = 0
     public var addedAt: Date = Date.now
+    /// Position among a firearm's photos (0 = cover). Equal values fall back to `addedAt`.
+    public var sortOrder: Int = 0
     public var firearm: Firearm?
     public var lot: AmmoLot?
     public var gear: GearItem?

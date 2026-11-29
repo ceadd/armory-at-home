@@ -57,25 +57,41 @@ struct FirearmDetailView: View {
         }
     }
 
+    /// Photos beside the name when there's room, otherwise above it.
     private var header: some View {
-        HStack(alignment: .center, spacing: 22) {
-            PhotoGallery(firearm: firearm)
-            VStack(alignment: .leading, spacing: 8) {
-                Text(firearm.displayName).font(.system(size: 26, weight: .bold))
-                if !firearm.nickname.isEmpty {
-                    Text("\(firearm.make) \(firearm.model)").foregroundStyle(.secondary)
-                }
-                HStack(spacing: 6) {
-                    ForEach(firearm.sortedCalibers) { Chip(text: $0.name) }
-                    Chip(text: firearm.action.displayName)
-                    Chip(text: firearm.classification.displayName,
-                         tint: firearm.classification == .nonRestricted ? .green : .orange)
-                    if firearm.status == .sold { Chip(text: "Sold", tint: .secondary) }
-                }
-                Text(acquiredLine).foregroundStyle(.secondary)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 22) {
+                PhotoGallery(firearm: firearm)
+                titleBlock.frame(minWidth: 260, alignment: .leading)
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: 14) {
+                PhotoGallery(firearm: firearm)
+                titleBlock
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var titleBlock: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(firearm.displayName).font(.system(size: 26, weight: .bold)).lineLimit(2)
+            if !firearm.nickname.isEmpty {
+                Text("\(firearm.make) \(firearm.model)").foregroundStyle(.secondary)
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) { chips }
+                VStack(alignment: .leading, spacing: 6) { chips }
+            }
+            Text(acquiredLine).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private var chips: some View {
+        ForEach(firearm.sortedCalibers) { Chip(text: $0.name) }
+        Chip(text: firearm.action.displayName)
+        Chip(text: firearm.classification.displayName, tint: firearm.classification == .nonRestricted ? .green : .orange)
+        if firearm.status == .sold { Chip(text: "Sold", tint: .secondary) }
     }
 
     private var acquiredLine: String {

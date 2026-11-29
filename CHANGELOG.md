@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.8
+
+- **Reorder photos by dragging.** The first photo is the cover. There's also a Make Cover button, and Move Left / Move Right in the right-click menu.
+- **Remove photos** with the ✕ on each one or the Remove Photo button (it asks first). Receipts and documents have a delete button too.
+- **Wishlist** items have visible edit and delete buttons.
+- **Column dividers stay where you put them.** They have sensible limits and no longer jump back.
+- **Fix: small windows.** The Overview no longer spills off the window, firearm pages rearrange to fit, and ammo names are no longer cut short.
+
 ## 1.0.7
 
 - **Fix: Install and Relaunch now actually installs.** It used to stop at "Installing and relaunching…" because macOS stopped the installer when the app quit. The installer now runs on its own and the app closes its windows before quitting.

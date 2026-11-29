@@ -189,7 +189,7 @@ public enum BackupError: Error, Equatable {
             context.insert(t)
         }
         for d in p.attachments {
-            let a = FileAttachment(); a.id = d.id; a.createdAt = d.createdAt; a.kindRaw = d.kindRaw; a.filename = FileAttachment.safeFilename(d.filename); a.addedAt = d.addedAt
+            let a = FileAttachment(); a.id = d.id; a.createdAt = d.createdAt; a.kindRaw = d.kindRaw; a.filename = FileAttachment.safeFilename(d.filename); a.addedAt = d.addedAt; a.sortOrder = d.sortOrder ?? 0
             if let file = d.file { a.setData(try Data(contentsOf: work.appending(path: file), options: .mappedIfSafe)) }
             context.insert(a)
             switch d.owner {

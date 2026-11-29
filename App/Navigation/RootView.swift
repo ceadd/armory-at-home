@@ -31,6 +31,9 @@ struct RootView: View {
             sheetView(sheet)
         }
         .onAppear(perform: applyScreenshotRoute)
+        #if DEBUG
+        .onAppear { DebugHooks.applyWindowWidth() }
+        #endif
         .alert("An older version of Armory At Home changed your library", isPresented: $state.offerNewerLegacyLibrary) {
             Button("Use the Newer Copy") { LibraryLocation.switchToLegacyAndRelaunch() }
             Button("Keep This Library", role: .cancel) { LibraryLocation.rememberLegacyState() }

@@ -107,6 +107,7 @@ struct AttachmentDTO: Codable {
     enum Owner: String, Codable { case firearm, lot, gear }
     var id: UUID; var createdAt: Date; var kindRaw: String; var filename: String; var addedAt: Date
     var owner: Owner?; var ownerID: UUID?
+    var sortOrder: Int? // Added in 1.0.8.
     /// Path inside the archive, e.g. "attachments/<uuid>". Nil when the attachment had no data.
     var file: String?
 }

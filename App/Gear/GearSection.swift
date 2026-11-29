@@ -29,7 +29,7 @@ struct GearSection: View {
 
     var body: some View {
         @Bindable var state = state
-        HSplitView {
+        ResizableColumns(key: "gear", ideal: 340, min: 260, max: 460, otherMin: 420) {
             VStack(spacing: 0) {
                 HStack {
                     let total = items.reduce(Decimal(0)) { $0 + $1.currentValue }
@@ -62,7 +62,7 @@ struct GearSection: View {
                     if let id = state.selectedGearID, let g = items.first(where: { $0.id == id }) { pendingDelete = g }
                 }
             }
-            .frame(minWidth: 300, idealWidth: 360, maxWidth: 460)
+        } trailing: {
             Group {
                 if let id = state.selectedGearID, let g = items.first(where: { $0.id == id }) {
                     GearDetailView(item: g) { pendingDelete = g }.id(g.id)
@@ -74,7 +74,7 @@ struct GearSection: View {
                     EmptyStateView(title: "Select gear", systemImage: "wrench.and.screwdriver", message: "Pick an item to see its details.")
                 }
             }
-            .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .navigationTitle("Gear")
         .onAppear { if state.selectedGearID == nil { state.selectedGearID = groups.first?.items.first?.id } }

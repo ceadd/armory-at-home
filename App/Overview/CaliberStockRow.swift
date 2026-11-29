@@ -39,7 +39,7 @@ struct CaliberStockTable: View {
                         Text(s.firearmNames.isEmpty ? "No firearms linked" : s.firearmNames.joined(separator: ", "))
                             .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
-                    .frame(minWidth: 130, alignment: .leading)
+                    .frame(minWidth: 110, alignment: .leading)
                     HStack(spacing: 10) {
                         StockBar(fraction: s.fillFraction, color: s.status == .belowTarget ? .orange : CaliberPalette.color(s.colorIndex))
                         Text(s.status.label)
@@ -47,7 +47,7 @@ struct CaliberStockTable: View {
                             .foregroundStyle(s.status == .belowTarget ? Color.orange : Color.secondary)
                             .frame(width: 82, alignment: .leading)
                     }
-                    .frame(minWidth: 180)
+                    .frame(minWidth: 150)
                     Text(Formatters.rounds(s.rounds)).fontWeight(.medium).monospacedDigit()
                     Text(Formatters.perRound(s.averageCostPerRound, currency: currency)).monospacedDigit().foregroundStyle(.secondary)
                     Text(Formatters.moneyShort(s.value, currency: currency)).monospacedDigit().foregroundStyle(.secondary)

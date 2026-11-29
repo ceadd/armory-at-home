@@ -11,6 +11,8 @@ struct OverviewView: View {
     @Query private var adjustments: [StockAdjustment]
     @Query private var gear: [GearItem]
     @AppStorage(SettingsKeys.homeCurrency) private var currency = SettingsDefaults.homeCurrency
+    /// Width available to the page, so it can rearrange instead of spilling off the window.
+    @State private var pageWidth: CGFloat = 1000
 
     var body: some View {
         if firearms.isEmpty && lots.isEmpty && gear.isEmpty {
@@ -20,38 +22,59 @@ struct OverviewView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     statRow(stats)
-                    HStack(alignment: .top, spacing: 16) {
-                        Card(title: "Ammunition by caliber") {
-                            if stats.calibers.isEmpty {
-                                Text("Add a caliber to start tracking stock.").foregroundStyle(.secondary)
-                            } else {
-                                CaliberStockTable(summaries: stats.calibers, currency: currency) { state.selection = .caliber($0) }
+                    if pageWidth >= 960 {
+                        HStack(alignment: .top, spacing: 16) {
+                            stockCard(stats).layoutPriority(1)
+                            VStack(spacing: 16) {
+                                attentionCard(stats)
+                                activityCard
                             }
+                            .frame(minWidth: 280, idealWidth: 340, maxWidth: 380)
                         }
-                        .frame(maxWidth: .infinity)
-                        .layoutPriority(1)
-                        VStack(spacing: 16) {
-                            Card(title: "Needs attention") {
-                                AttentionList(items: stats.attention, onSelect: open)
-                            }
-                            Card(title: "Recent activity") {
-                                ActivityList(items: ActivityFeed.recent(firearms: firearms, lots: lots, trips: trips, adjustments: adjustments, gear: gear, limit: 6))
-                            }
+                    } else {
+                        stockCard(stats)
+                        HStack(alignment: .top, spacing: 16) {
+                            attentionCard(stats)
+                            activityCard
                         }
-                        .frame(minWidth: 280, idealWidth: 340, maxWidth: 380)
                     }
                 }
                 .padding(24)
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
             .background(Color(nsColor: .windowBackgroundColor))
             .navigationTitle("Overview")
+        }
+    }
+
+    private func stockCard(_ stats: OverviewStats) -> some View {
+        Card(title: "Ammunition by caliber") {
+            if stats.calibers.isEmpty {
+                Text("Add a caliber to start tracking stock.").foregroundStyle(.secondary)
+            } else {
+                CaliberStockTable(summaries: stats.calibers, currency: currency) { state.selection = .caliber($0) }
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func attentionCard(_ stats: OverviewStats) -> some View {
+        Card(title: "Needs attention") {
+            AttentionList(items: stats.attention, onSelect: open)
+        }
+    }
+
+    private var activityCard: some View {
+        Card(title: "Recent activity") {
+            ActivityList(items: ActivityFeed.recent(firearms: firearms, lots: lots, trips: trips, adjustments: adjustments, gear: gear, limit: 6))
         }
     }
 
     private func statRow(_ s: OverviewStats) -> some View {
         let diff = s.collectionValue - s.paidTotal
         let restricted = s.classificationCounts[.restricted, default: 0] + s.classificationCounts[.prohibited, default: 0]
-        return HStack(spacing: 14) {
+        let columns = pageWidth >= 960 ? 5 : 3
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: columns), spacing: 14) {
             StatCard(title: "Total value", value: Formatters.moneyShort(s.totalValue, currency: currency)) {
                 Text("Guns, ammo and gear")
             }

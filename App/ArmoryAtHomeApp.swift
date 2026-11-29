@@ -25,6 +25,9 @@ struct ArmoryAtHomeApp: App {
             try ArmoryStore.seedTaxPresetsIfNeeded(c.mainContext)
             try? ArmoryStore.backfillAttachmentInfo(c.mainContext)
             if options.demo { try DemoLibrary.populate(c.mainContext, now: .now) }
+            #if DEBUG
+            DebugHooks.addTestPhotos(c.mainContext)
+            #endif
             opened = c
         } catch {
             failure = error.localizedDescription

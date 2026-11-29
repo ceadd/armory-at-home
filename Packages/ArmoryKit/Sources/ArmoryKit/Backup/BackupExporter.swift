@@ -68,6 +68,7 @@ public enum BackupExporter {
                 for id in batch {
                     guard let a = batchContext.model(for: id) as? FileAttachment else { continue }
                     var dto = AttachmentDTO(id: a.id, createdAt: a.createdAt, kindRaw: a.kindRaw, filename: a.filename, addedAt: a.addedAt)
+                    dto.sortOrder = a.sortOrder
                     if let g = a.firearm { dto.owner = .firearm; dto.ownerID = g.id }
                     else if let l = a.lot { dto.owner = .lot; dto.ownerID = l.id }
                     else if let g = a.gear { dto.owner = .gear; dto.ownerID = g.id }

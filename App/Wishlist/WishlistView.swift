@@ -9,6 +9,7 @@ struct WishlistView: View {
     @Query(sort: \TaxPreset.sortOrder) private var presets: [TaxPreset]
     @AppStorage(SettingsKeys.homeCurrency) private var home = SettingsDefaults.homeCurrency
     @State private var selection: WishlistItem.ID?
+    @State private var pendingDelete: WishlistItem?
 
     private func total(_ w: WishlistItem) -> Decimal? {
         let taxes = presets.first { $0.id == w.taxPresetID }?.components ?? []
@@ -43,18 +44,26 @@ struct WishlistView: View {
                             Text(w.name)
                             if !w.notes.isEmpty { Text(w.notes).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                         }
+                        .help(w.name)
                     }
-                    TableColumn("Kind") { Text($0.kind.displayName).foregroundStyle(.secondary) }.width(min: 80, ideal: 100)
+                    .width(min: 170, ideal: 260)
+                    TableColumn("Kind") { Text($0.kind.displayName).foregroundStyle(.secondary) }.width(min: 56, ideal: 90)
                     TableColumn("Qty") { Text("\($0.quantity)").monospacedDigit() }.width(40)
-                    TableColumn("Price") { Text(Formatters.money($0.price, currency: $0.currency)).monospacedDigit() }.width(min: 80, ideal: 100)
+                    TableColumn("Price") { Text(Formatters.money($0.price, currency: $0.currency)).monospacedDigit() }.width(min: 64, ideal: 90)
                     TableColumn("After tax") { w in
                         Text(total(w).map { Formatters.money($0, currency: home) } ?? "—").monospacedDigit().fontWeight(.medium)
                     }
-                    .width(min: 90, ideal: 110)
+                    .width(min: 70, ideal: 100)
                     TableColumn("") { w in
-                        Button("Mark as Bought") { markBought(w) }.controlSize(.small)
+                        HStack(spacing: 10) {
+                            Button("Mark as Bought") { markBought(w) }.controlSize(.small)
+                            Button { state.sheet = .wishlistItem(w.id) } label: { Image(systemName: "pencil") }
+                                .buttonStyle(.borderless).help("Edit").accessibilityLabel("Edit \(w.name)")
+                            Button { pendingDelete = w } label: { Image(systemName: "trash") }
+                                .buttonStyle(.borderless).help("Delete").accessibilityLabel("Delete \(w.name)")
+                        }
                     }
-                    .width(120)
+                    .width(190)
                 }
                 .contextMenu(forSelectionType: WishlistItem.ID.self) { ids in
                     if let id = ids.first, let w = items.first(where: { $0.id == id }) {
@@ -62,17 +71,23 @@ struct WishlistView: View {
                         Button("Edit…") { state.sheet = .wishlistItem(w.id) }
                         if let url = URL(string: w.url), !w.url.isEmpty { Link("Open Link", destination: url) }
                         Divider()
-                        Button("Delete", role: .destructive) { context.delete(w); context.saveOrAlert() }
+                        Button("Delete…", role: .destructive) { pendingDelete = w }
                     }
                 } primaryAction: { ids in
                     if let id = ids.first { state.sheet = .wishlistItem(id) }
                 }
                 .onDeleteCommand {
-                    if let id = selection, let w = items.first(where: { $0.id == id }) { context.delete(w); context.saveOrAlert() }
+                    if let id = selection, let w = items.first(where: { $0.id == id }) { pendingDelete = w }
                 }
             }
         }
         .navigationTitle("Wishlist")
+        .confirmationDialog("Delete \(pendingDelete?.name ?? "this item")?",
+                            isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+                            presenting: pendingDelete) { w in
+            Button("Delete", role: .destructive) { pendingDelete = nil; context.delete(w); context.saveOrAlert() }
+            Button("Cancel", role: .cancel) { pendingDelete = nil }
+        }
     }
 
     private func markBought(_ w: WishlistItem) {
