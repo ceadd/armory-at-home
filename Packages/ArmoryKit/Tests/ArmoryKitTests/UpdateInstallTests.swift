@@ -65,8 +65,10 @@ private func tmp() -> URL {
 
 @Test func installScriptSwapsClearsQuarantineAndRelaunches() {
     let script = UpdateInstaller.installScript(newApp: URL(fileURLWithPath: "/tmp/stage/Armory At Home.app"),
-                                               target: URL(fileURLWithPath: "/Applications/Armory At Home.app"), pid: 4242)
+                                               target: URL(fileURLWithPath: "/Applications/Armory At Home.app"), pid: 4242,
+                                               jobLabel: "com.ceadd.ArmoryAtHome.updater.test")
     #expect(script.contains("kill -0 4242"))
+    #expect(script.hasSuffix("/bin/launchctl remove 'com.ceadd.ArmoryAtHome.updater.test'\n"))
     #expect(script.contains("/usr/bin/xattr -cr '/Applications/Armory At Home.app'"))
     #expect(script.contains("ditto '/tmp/stage/Armory At Home.app' '/Applications/Armory At Home.app'"))
     #expect(script.contains("/usr/bin/open '/Applications/Armory At Home.app'"))
@@ -74,7 +76,7 @@ private func tmp() -> URL {
 
 @Test func installScriptQuotesTrickyPaths() {
     let script = UpdateInstaller.installScript(newApp: URL(fileURLWithPath: "/tmp/a'b/New.app"),
-                                               target: URL(fileURLWithPath: "/Users/x/Chad's Apps/Armory At Home.app"), pid: 1)
+                                               target: URL(fileURLWithPath: "/Users/x/Chad's Apps/Armory At Home.app"), pid: 1, jobLabel: "x")
     #expect(script.contains(#"'/Users/x/Chad'\''s Apps/Armory At Home.app'"#))
     #expect(!script.contains("$(") || script.contains("dirname"))
 }
@@ -123,7 +125,7 @@ private func tmp() -> URL {
     try q.run(); q.waitUntilExit()
 
     let script = dir.appending(path: "install.sh")
-    try UpdateInstaller.installScript(newApp: staged, target: target, pid: 999_999).write(to: script, atomically: true, encoding: .utf8)
+    try UpdateInstaller.installScript(newApp: staged, target: target, pid: 999_999, jobLabel: "com.ceadd.ArmoryAtHome.updater.unittest").write(to: script, atomically: true, encoding: .utf8)
     let p = Process()
     p.executableURL = URL(fileURLWithPath: "/bin/sh")
     p.arguments = [script.path]

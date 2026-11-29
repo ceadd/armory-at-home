@@ -20,6 +20,16 @@ struct UpdateInfo: Identifiable {
     }
 
     func checkOnLaunch() {
+        #if DEBUG
+        // Debug builds only: `-testUpdateDMG /path/to.dmg -testUpdateVersion 1.2.3` shows the update sheet for a local DMG.
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-testUpdateDMG"), i + 1 < args.count {
+            let version = args.firstIndex(of: "-testUpdateVersion").flatMap { $0 + 1 < args.count ? args[$0 + 1] : nil } ?? "99.0.0"
+            available = UpdateInfo(version: version, notes: "Local test update.", downloadURL: URL(fileURLWithPath: args[i + 1]),
+                                   pageURL: UpdateChecker.repositoryURL)
+            return
+        }
+        #endif
         let d = UserDefaults.standard
         let enabled = d.object(forKey: SettingsKeys.autoCheckUpdates) as? Bool ?? true
         let lastTime = d.double(forKey: SettingsKeys.lastUpdateCheck)

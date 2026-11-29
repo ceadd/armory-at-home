@@ -4,6 +4,7 @@ import SwiftUI
 struct UpdateSheet: View {
     let info: UpdateInfo
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
     @State private var working = false
     @State private var status = ""
     @State private var error: String?
@@ -37,7 +38,10 @@ struct UpdateSheet: View {
                     error = nil
                     Task {
                         do {
-                            try await AppUpdater.install(info) { status = $0 }
+                            try await AppUpdater.prepare(info) { status = $0 }
+                            dismiss()
+                            try? await Task.sleep(for: .milliseconds(400))
+                            AppUpdater.quitForUpdate(container: context.container)
                         } catch {
                             self.error = error.localizedDescription
                             working = false

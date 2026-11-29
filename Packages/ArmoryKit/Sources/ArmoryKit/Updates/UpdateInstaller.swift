@@ -28,7 +28,8 @@ public enum UpdateInstaller {
 
     /// A shell script that waits for the app to quit, swaps in the new copy (restoring the old one on failure),
     /// removes the quarantine flag with `xattr -cr`, and reopens the app.
-    public static func installScript(newApp: URL, target: URL, pid: Int32) -> String {
+    /// It runs as a launchd job (`jobLabel`) so it survives the app quitting, and removes that job when done.
+    public static func installScript(newApp: URL, target: URL, pid: Int32, jobLabel: String) -> String {
         let new = quote(newApp.path), dest = quote(target.path), backup = quote(target.path + ".previous")
         return """
         #!/bin/sh
@@ -45,6 +46,8 @@ public enum UpdateInstaller {
         /usr/bin/xattr -cr \(dest)
         /usr/bin/open \(dest)
         rm -rf "$(dirname \(new))"
+        /bin/launchctl remove \(quote(jobLabel))
+
         """
     }
 

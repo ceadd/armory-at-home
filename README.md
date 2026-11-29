@@ -89,7 +89,7 @@ If you have a lot of records, keep a backup.
 
 After that it opens normally.
 
-**Updates:** the app checks GitHub once a day (you can turn this off in Settings › Updates). When a new version is out, click **Install and Relaunch**. It downloads the update, checks it's genuine, replaces itself, clears the warning flag, and reopens. Your library is kept. Updating from 1.0.3 or earlier to 1.0.4 has to be done by hand one last time (drag the new version into Applications).
+**Updates:** the app checks GitHub once a day (you can turn this off in Settings › Updates). When a new version is out, click **Install and Relaunch**. It downloads the update, checks it's genuine, replaces itself, clears the warning flag, and reopens. Your library is kept. If you have 1.0.6 or earlier, install 1.0.7 by hand once (drag it into Applications). From then on, updates install themselves.
 
 **Requirements:** macOS 15 Sequoia or later on a Mac with Apple silicon.
 

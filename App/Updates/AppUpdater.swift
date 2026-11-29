@@ -1,11 +1,12 @@
 import AppKit
 import ArmoryKit
 import Foundation
+import SwiftData
 
 /// Downloads an update, checks it, and installs it over the running app, then relaunches.
 @MainActor enum AppUpdater {
     enum Failure: LocalizedError {
-        case download, mount, notFound, verify(String), cantReplace(URL)
+        case download, mount, notFound, verify(String), cantReplace(URL), launch
         var errorDescription: String? {
             switch self {
             case .download: "The update didn't download. Check your connection and try again."
@@ -13,15 +14,15 @@ import Foundation
             case .notFound: "The disk image didn't contain Armory At Home."
             case let .verify(why): "The downloaded app didn't pass its checks (\(why)). Nothing was changed."
             case .cantReplace: "Armory At Home can't replace itself where it is now. Move it to your Applications folder first."
+            case .launch: "The installer couldn't be started. Nothing was changed."
             }
         }
     }
 
-    /// Runs the whole install. On success the app quits and the new version opens.
-    static func install(_ info: UpdateInfo, progress: @escaping (String) -> Void) async throws {
-        guard let dmgURL = info.downloadURL, dmgURL.host?.hasSuffix("github.com") == true || dmgURL.host?.hasSuffix("githubusercontent.com") == true else {
-            throw Failure.download
-        }
+    /// Downloads, checks and stages the update, and starts the installer (which waits for the app to quit).
+    /// Call `quitForUpdate()` afterwards.
+    static func prepare(_ info: UpdateInfo, progress: @escaping (String) -> Void) async throws {
+        guard let dmgURL = info.downloadURL, isAllowedSource(dmgURL) else { throw Failure.download }
         let target = Bundle.main.bundleURL
         guard UpdateInstaller.canReplace(bundleAt: target) else { throw Failure.cantReplace(target) }
 
@@ -31,9 +32,13 @@ import Foundation
         progress("Downloading \(info.version)…")
         let dmg = work.appending(path: "update.dmg")
         do {
-            let (temp, response) = try await URLSession.shared.download(from: dmgURL)
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw Failure.download }
-            try FileManager.default.moveItem(at: temp, to: dmg)
+            if dmgURL.isFileURL {
+                try FileManager.default.copyItem(at: dmgURL, to: dmg)   // debug-only local test
+            } else {
+                let (temp, response) = try await URLSession.shared.download(from: dmgURL)
+                guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw Failure.download }
+                try FileManager.default.moveItem(at: temp, to: dmg)
+            }
         } catch { throw Failure.download }
 
         progress("Preparing…")
@@ -69,14 +74,34 @@ import Foundation
         _ = await run("/usr/bin/xattr", ["-cr", staged.path])
 
         progress("Installing and relaunching…")
+        let label = "com.ceadd.ArmoryAtHome.updater.\(UUID().uuidString.prefix(8))"
         let script = work.appending(path: "install.sh")
-        try UpdateInstaller.installScript(newApp: staged, target: target, pid: ProcessInfo.processInfo.processIdentifier)
+        try UpdateInstaller.installScript(newApp: staged, target: target, pid: ProcessInfo.processInfo.processIdentifier, jobLabel: label)
             .write(to: script, atomically: true, encoding: .utf8)
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        p.arguments = [script.path]
-        try p.run()
+        // Run through launchd: a process the app starts itself is killed when the app quits.
+        guard await run("/bin/launchctl", ["submit", "-l", label, "--", "/bin/sh", script.path]) == 0 else {
+            throw Failure.launch
+        }
+    }
+
+    /// Quits so the installer can replace the app. Closes windows first (an open sheet can stop a normal quit),
+    /// and exits directly if macOS doesn't let the app quit within a few seconds.
+    static func quitForUpdate(container: ModelContainer?) {
+        try? container?.mainContext.save()
+        for window in NSApp.windows { window.sheets.forEach { window.endSheet($0) } }
         NSApp.terminate(nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+            try? container?.mainContext.save()
+            exit(0)
+        }
+    }
+
+    private static func isAllowedSource(_ url: URL) -> Bool {
+        #if DEBUG
+        if url.isFileURL { return true }
+        #endif
+        let host = url.host ?? ""
+        return url.scheme == "https" && (host.hasSuffix("github.com") || host.hasSuffix("githubusercontent.com"))
     }
 
     /// Runs a tool and returns its exit status (off the main thread).

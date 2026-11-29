@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.7
+
+- **Fix: Install and Relaunch now actually installs.** It used to stop at "Installing and relaunching…" because macOS stopped the installer when the app quit. The installer now runs on its own and the app closes its windows before quitting.
+- If you're on 1.0.4 to 1.0.6, install 1.0.7 by hand once (drag it into Applications). Updates install themselves after that.
+
 ## 1.0.6
 
 - **Safeguard after updating:** if an older copy of Armory At Home is used after your library moved (in 1.0.4), its changes, like new photos, used to be left behind. The app now notices and offers to switch to that newer copy. Your current library is kept in a "Set aside" folder, never deleted.
