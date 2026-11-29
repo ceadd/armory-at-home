@@ -9,8 +9,8 @@ packages:
     path: Packages/ArmoryKit
 settings:
   base:
-    MARKETING_VERSION: 1.0.6
-    CURRENT_PROJECT_VERSION: 8
+    MARKETING_VERSION: 1.0.7
+    CURRENT_PROJECT_VERSION: 9
     SWIFT_VERSION: 6.0
 targets:
   ArmoryAtHome:
