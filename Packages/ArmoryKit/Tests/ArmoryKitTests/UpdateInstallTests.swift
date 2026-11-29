@@ -140,3 +140,33 @@ private func tmp() -> URL {
     try check.run(); check.waitUntilExit()
     #expect(check.terminationStatus != 0) // attribute is gone
 }
+
+// MARK: Safeguard: the old library changed after the move
+
+@Test func fingerprintChangesWhenOldLibraryIsUsed() throws {
+    let legacy = tmp()
+    #expect(LibraryMigration.fingerprint(of: legacy) == nil)
+    try Data("store".utf8).write(to: legacy.appending(path: "ArmoryAtHome.store"))
+    try Data("wal".utf8).write(to: legacy.appending(path: "ArmoryAtHome.store-wal"))
+    let before = try #require(LibraryMigration.fingerprint(of: legacy))
+    try Data("store".utf8).write(to: legacy.appending(path: "ArmoryAtHome.store-shm")) // just reading: no change
+    #expect(LibraryMigration.fingerprint(of: legacy) == before)
+    try Data("wal plus a new photo".utf8).write(to: legacy.appending(path: "ArmoryAtHome.store-wal"))
+    #expect(LibraryMigration.fingerprint(of: legacy) != before)
+}
+
+@Test func switchingToTheOldLibraryKeepsTheCurrentOneAside() throws {
+    let legacy = tmp(), dest = tmp()
+    try Data("old with photos".utf8).write(to: legacy.appending(path: "ArmoryAtHome.store"))
+    try FileManager.default.createDirectory(at: legacy.appending(path: ".ArmoryAtHome_SUPPORT"), withIntermediateDirectories: true)
+    try Data("photo".utf8).write(to: legacy.appending(path: ".ArmoryAtHome_SUPPORT/p"))
+    try Data("current".utf8).write(to: dest.appending(path: "ArmoryAtHome.store"))
+    try Data("current wal".utf8).write(to: dest.appending(path: "ArmoryAtHome.store-wal"))
+    let aside = try LibraryMigration.replaceWithLegacy(from: legacy, to: dest, asideName: "Set aside test")
+    #expect(try String(contentsOf: dest.appending(path: "ArmoryAtHome.store"), encoding: .utf8) == "old with photos")
+    #expect(FileManager.default.fileExists(atPath: dest.appending(path: ".ArmoryAtHome_SUPPORT/p").path))
+    #expect(!FileManager.default.fileExists(atPath: dest.appending(path: "ArmoryAtHome.store-wal").path)) // old wal not mixed in
+    #expect(try String(contentsOf: aside.appending(path: "ArmoryAtHome.store"), encoding: .utf8) == "current")
+    #expect(try String(contentsOf: aside.appending(path: "ArmoryAtHome.store-wal"), encoding: .utf8) == "current wal")
+    #expect(FileManager.default.fileExists(atPath: legacy.appending(path: "ArmoryAtHome.store").path)) // source kept
+}

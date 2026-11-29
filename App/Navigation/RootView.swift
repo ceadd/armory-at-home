@@ -31,6 +31,12 @@ struct RootView: View {
             sheetView(sheet)
         }
         .onAppear(perform: applyScreenshotRoute)
+        .alert("An older version of Armory At Home changed your library", isPresented: $state.offerNewerLegacyLibrary) {
+            Button("Use the Newer Copy") { LibraryLocation.switchToLegacyAndRelaunch() }
+            Button("Keep This Library", role: .cancel) { LibraryLocation.rememberLegacyState() }
+        } message: {
+            Text("Your library was moved when you updated, but an older copy of the app has been used since, so its changes (like new photos) aren't showing here.\n\nUse that newer copy? Your current library is kept in a \"Set aside\" folder, not deleted. Armory At Home will restart.")
+        }
         .sheet(item: Binding(get: { updates.available }, set: { updates.available = $0 })) { info in
             UpdateSheet(info: info)
         }

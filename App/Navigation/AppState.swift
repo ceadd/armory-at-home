@@ -59,6 +59,8 @@ enum ActiveSheet: Identifiable {
     var selectedTripID: UUID?
     var selectedGearID: UUID?
     var focusSearchToken = 0
+    /// An older version changed the old library after it was moved; offer to use it.
+    var offerNewerLegacyLibrary = false
 
     /// ⌘N: add whatever fits the section being looked at.
     func addForCurrentSection() {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.6
+
+- **Safeguard after updating:** if an older copy of Armory At Home is used after your library moved (in 1.0.4), its changes, like new photos, used to be left behind. The app now notices and offers to switch to that newer copy. Your current library is kept in a "Set aside" folder, never deleted.
+
 ## 1.0.5
 
 - **Edit what you paid** for a firearm right from its Cost & value card (Edit Price Paid…). Price fields now have "The price I typed already includes tax": type exactly what you paid and the tax is worked out backwards, to the cent.

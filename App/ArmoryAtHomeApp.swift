@@ -65,6 +65,7 @@ struct ArmoryAtHomeApp: App {
                 .preferredColorScheme(LaunchOptions.current.appearance)
                 .task {
                     guard !LaunchOptions.current.demo, libraryError == nil else { return }
+                    state.offerNewerLegacyLibrary = LibraryLocation.legacyChangedSinceMove
                     autoBackup?.start()
                     updates.checkOnLaunch()
                 }
