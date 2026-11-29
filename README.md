@@ -42,11 +42,11 @@ Spreadsheets for a collection start out fine and slowly fall behind: totals have
 | | |
 |---|---|
 | <img src="docs/screenshots/firearm-light.png" alt="A firearm's details"> | <img src="docs/screenshots/ammo-light.png" alt="Ammunition grouped by caliber"> |
-| **Firearms** — serial numbers (hidden until you click), classification, what you paid vs. what it's worth, photos, receipts, round count. | **Ammunition** — every purchase tracked on its own, grouped by caliber, with exact cost per round and a stock target for each caliber. |
+| **Firearms** — serial numbers (hidden until you click), year made, classification, what you paid vs. what it's worth, photos you can open full size, receipts, magazines, round count. | **Ammunition** — every purchase tracked on its own, grouped by caliber, with exact cost per round and a stock target for each caliber. |
 | <img src="docs/screenshots/purchaseSheet-light.png" alt="Logging a purchase with taxes worked out"> | <img src="docs/screenshots/rangeTripSheet-dark.png" alt="Logging a range trip"> |
 | **Purchases** — GST, PST, HST and QST worked out for you, plus US-dollar purchases converted to your currency. See how a price compares to what you usually pay. | **Range trips** — pick the exact ammo you shot (the Russian surplus one day, the Chinese surplus the next) and that box goes down, so the cost of every trip is exact. |
 | <img src="docs/screenshots/gear-light.png" alt="Gear grouped by category"> | |
-| **Gear** — scopes, red dots, magazines, grips, stocks and more, with what you paid, what it's worth, and which firearm it's on. | |
+| **Gear** — scopes, red dots, magazines, grips, stocks and more, with what you paid, what it's worth, and which firearm it's on. Track every magazine per firearm, its capacity and price each, including the ones that came in the box. | |
 
 Also included:
 

@@ -20,7 +20,7 @@ public enum BackupExporter {
             FirearmDTO(id: g.id, createdAt: g.createdAt, make: g.make, model: g.model, nickname: g.nickname,
                        typeRaw: g.typeRaw, actionRaw: g.actionRaw, caliberIDs: (g.calibers ?? []).map(\.id),
                        serialNumber: g.serialNumber, classificationRaw: g.classificationRaw, barrelLength: g.barrelLength,
-                       condition: g.condition, storageLocation: g.storageLocation, acquiredDate: g.acquiredDate,
+                       condition: g.condition, storageLocation: g.storageLocation, yearMade: g.yearMade, acquiredDate: g.acquiredDate,
                        acquiredFrom: g.acquiredFrom, cost: g.cost.map(CostDTO.init), estimatedValue: g.estimatedValue.map(ExactDecimal.init),
                        valueUpdatedAt: g.valueUpdatedAt, statusRaw: g.statusRaw, soldDate: g.soldDate,
                        soldPrice: g.soldPrice.map(ExactDecimal.init), notes: g.notes)
@@ -33,7 +33,8 @@ public enum BackupExporter {
         payload.gear = try context.fetch(FetchDescriptor<GearItem>()).map { g in
             GearDTO(id: g.id, createdAt: g.createdAt, name: g.name, category: g.category, firearmID: g.firearm?.id,
                     purchaseDate: g.purchaseDate, store: g.store, cost: g.cost.map(CostDTO.init), notes: g.notes,
-                    estimatedValue: g.estimatedValue.map(ExactDecimal.init), valueUpdatedAt: g.valueUpdatedAt)
+                    estimatedValue: g.estimatedValue.map(ExactDecimal.init), valueUpdatedAt: g.valueUpdatedAt,
+                    quantity: g.quantity, capacity: g.capacity, includedWithFirearm: g.includedWithFirearm)
         }
         payload.trips = try context.fetch(FetchDescriptor<RangeTrip>()).map {
             TripDTO(id: $0.id, createdAt: $0.createdAt, date: $0.date, location: $0.location, notes: $0.notes)

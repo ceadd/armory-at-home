@@ -35,7 +35,7 @@ public enum PurchaseLedger {
             return PurchaseEntry(id: $0.id, kind: .ammo, title: title, date: $0.purchaseDate,
                                  total: $0.cost?.total ?? 0, tax: $0.cost?.taxTotal ?? 0)
         }
-        all += gear.map {
+        all += gear.filter { !$0.includedWithFirearm }.map {
             PurchaseEntry(id: $0.id, kind: .gear, title: $0.name.isEmpty ? "Gear" : $0.name, date: $0.purchaseDate,
                           total: $0.cost?.total ?? 0, tax: $0.cost?.taxTotal ?? 0)
         }

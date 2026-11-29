@@ -32,7 +32,7 @@ public enum ActivityFeed {
                          detail: $0.reason, roundsDelta: $0.delta)
         }
         items += gear.map {
-            ActivityItem(id: $0.id, date: $0.purchaseDate, title: "Bought \($0.name.isEmpty ? "gear" : $0.name)",
+            ActivityItem(id: $0.id, date: $0.purchaseDate, title: "\($0.includedWithFirearm ? "Added" : "Bought") \($0.name.isEmpty ? "gear" : $0.name)",
                          detail: $0.category, roundsDelta: nil)
         }
         return Array(items.sorted { $0.date > $1.date }.prefix(limit))

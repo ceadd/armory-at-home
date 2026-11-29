@@ -127,7 +127,7 @@ public enum BackupError: Error, Equatable {
             g.id = d.id; g.createdAt = d.createdAt; g.make = d.make; g.model = d.model; g.nickname = d.nickname
             g.typeRaw = d.typeRaw; g.actionRaw = d.actionRaw; g.serialNumber = d.serialNumber
             g.classificationRaw = d.classificationRaw; g.barrelLength = d.barrelLength; g.condition = d.condition
-            g.storageLocation = d.storageLocation; g.acquiredDate = d.acquiredDate; g.acquiredFrom = d.acquiredFrom
+            g.storageLocation = d.storageLocation; g.yearMade = d.yearMade; g.acquiredDate = d.acquiredDate; g.acquiredFrom = d.acquiredFrom
             g.cost = d.cost?.model; g.estimatedValue = d.estimatedValue?.value; g.valueUpdatedAt = d.valueUpdatedAt
             g.statusRaw = d.statusRaw; g.soldDate = d.soldDate; g.soldPrice = d.soldPrice?.value; g.notes = d.notes
             context.insert(g)
@@ -148,6 +148,7 @@ public enum BackupError: Error, Equatable {
             g.id = d.id; g.createdAt = d.createdAt; g.name = d.name; g.category = d.category
             g.purchaseDate = d.purchaseDate; g.store = d.store; g.cost = d.cost?.model; g.notes = d.notes
             g.estimatedValue = d.estimatedValue?.value; g.valueUpdatedAt = d.valueUpdatedAt
+            g.quantity = d.quantity ?? 1; g.capacity = d.capacity; g.includedWithFirearm = d.includedWithFirearm ?? false
             context.insert(g)
             g.firearm = d.firearmID.flatMap { firearms[$0] }
             gear[d.id] = g

@@ -61,6 +61,7 @@ struct RootView: View {
                 Button("Firearm…") { state.sheet = .editFirearm(nil) }
                 Button("Ammo Purchase…") { state.sheet = .purchase(.ammo, nil) }
                 Button("Gear Purchase…") { state.sheet = .purchase(.gear, nil) }
+                Button("Magazines…") { state.sheet = .purchase(.gear, PurchasePrefill(category: "Magazines")) }
                 Divider()
                 Button("Range Trip…") { state.sheet = .rangeTrip(nil) }
                 Button("Wishlist Item…") { state.sheet = .wishlistItem(nil) }

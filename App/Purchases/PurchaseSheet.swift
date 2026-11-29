@@ -32,6 +32,9 @@ struct PurchaseSheet: View {
     @State private var gearName = ""
     @State private var gearCategory = ""
     @State private var gearFirearmID: UUID?
+    @State private var gearQuantityText = "1"
+    @State private var capacityText = ""
+    @State private var cameWithFirearm = false
     @State private var date = Date.now
     @State private var store = ""
     @State private var notes = ""
@@ -71,6 +74,9 @@ struct PurchaseSheet: View {
         guard let q = quantity, let n = Int(leftText.trimmingCharacters(in: .whitespaces)), n >= 0, n <= q else { return nil }
         return n
     }
+    private var isMagazine: Bool { kind == .gear && gearCategory.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare("Magazines") == .orderedSame }
+    private var gearQuantity: Int? { Int(gearQuantityText.trimmingCharacters(in: .whitespaces)).flatMap { $0 > 0 ? $0 : nil } }
+    private var capacity: Int? { Int(capacityText.trimmingCharacters(in: .whitespaces)).flatMap { $0 > 0 ? $0 : nil } }
     private var costResult: CostEntry.Result { cost.evaluate(home: home, presets: presets, required: true) }
     private var selectedCaliber: Caliber? { allCalibers.first { $0.id == caliberID } }
     private var categorySuggestions: [String] {
@@ -80,10 +86,15 @@ struct PurchaseSheet: View {
     private var caliberLocked: Bool { !(editingLot?.canChangeCaliber ?? true) }
 
     private var canSave: Bool {
+        if kind == .gear && cameWithFirearm {
+            return !gearName.trimmingCharacters(in: .whitespaces).isEmpty && gearFirearmID != nil && gearQuantity != nil
+        }
         guard costResult.isValid, costResult.breakdown != nil || (isEditing && cost == initialCost) else { return false }
         switch kind {
         case .ammo: return selectedCaliber != nil && quantity != nil && roundsLeft != nil
-        case .gear: return !gearName.trimmingCharacters(in: .whitespaces).isEmpty
+        case .gear:
+            return !gearName.trimmingCharacters(in: .whitespaces).isEmpty && gearQuantity != nil
+                && (capacityText.isEmpty || capacity != nil)
         case .firearm: return false
         }
     }
@@ -205,10 +216,26 @@ struct PurchaseSheet: View {
                             Text($0.displayName).tag(Optional($0.id))
                         }
                     }
+                    TextField(isMagazine ? "How many magazines" : "Quantity", text: $gearQuantityText)
+                    if gearQuantity == nil { Text("Enter a whole number above 0.").font(.caption).foregroundStyle(.red) }
+                    if isMagazine {
+                        TextField("Capacity (rounds)", text: $capacityText, prompt: Text("Optional, e.g. 15"))
+                        if !capacityText.isEmpty && capacity == nil { Text("Enter a whole number.").font(.caption).foregroundStyle(.red) }
+                        Toggle("Came with the firearm (no extra cost)", isOn: $cameWithFirearm)
+                        if cameWithFirearm && gearFirearmID == nil {
+                            Text("Choose which firearm it came with.").font(.caption).foregroundStyle(.red)
+                        }
+                    }
                 }
             }
-            Section("Price") {
-                CostEntryFields(entry: $cost, home: home, presets: presets, priceLabel: "Shelf price (before tax)")
+            if !(kind == .gear && cameWithFirearm) {
+                Section {
+                    CostEntryFields(entry: $cost, home: home, presets: presets,
+                                    priceLabel: kind == .gear && (gearQuantity ?? 1) > 1 ? "Price for all \(gearQuantity ?? 1) (before tax)" : "Shelf price (before tax)")
+                    if kind == .gear, let q = gearQuantity, q > 1, let b = costResult.breakdown {
+                        Text("\(Formatters.money((b.total / Decimal(q)).roundedToCents(), currency: home)) each, tax included").font(.caption).foregroundStyle(.secondary)
+                    }
+                } header: { Text("Price") }
             }
             Section("Where and when") {
                 DatePicker("Date", selection: $date, displayedComponents: .date)
@@ -240,7 +267,7 @@ struct PurchaseSheet: View {
             let added = isEditing ? 0 : (roundsLeft ?? q)
             after = (c.roundsOnHand + added, added, c.targetRounds)
         }
-        return PurchaseSummaryPanel(breakdown: b, currency: home, perRound: perRound, caliberName: selectedCaliber?.name,
+        return PurchaseSummaryPanel(breakdown: (kind == .gear && cameWithFirearm) ? nil : b, currency: home, perRound: perRound, caliberName: selectedCaliber?.name,
                                     caliberAverage: avg, stockAfter: isEditing ? nil : after)
     }
 
@@ -276,6 +303,7 @@ struct PurchaseSheet: View {
             cost = CostEntry.from(lot.cost, home: home, defaultRate: rate, defaultPresetID: presetID, presets: presets)
         } else if let g = editingGear {
             gearName = g.name; gearCategory = g.category; gearFirearmID = g.firearm?.id
+            gearQuantityText = "\(g.quantity)"; capacityText = g.capacity.map { "\($0)" } ?? ""; cameWithFirearm = g.includedWithFirearm
             date = g.purchaseDate; store = g.store; notes = g.notes
             cost = CostEntry.from(g.cost, home: home, defaultRate: rate, defaultPresetID: presetID, presets: presets)
         } else {
@@ -283,7 +311,8 @@ struct PurchaseSheet: View {
             if let p = prefill {
                 caliberID = p.caliberID
                 gearFirearmID = p.firearmID
-                if kind == .ammo { product = p.product } else { gearName = p.product }
+                if let c = p.category { gearCategory = c }
+                if kind == .ammo { product = p.product } else { gearName = p.product.isEmpty && p.category == "Magazines" ? "Magazines" : p.product }
                 if let price = p.shelfPrice { cost.priceText = Formatters.plainNumber(price) }
                 if let c = p.currency { cost.currency = c }
                 if let r = p.exchangeRate, cost.currency != home { cost.rateText = Formatters.plainNumber(r) }
@@ -352,7 +381,10 @@ struct PurchaseSheet: View {
             g.purchaseDate = date
             g.store = store
             g.notes = notes
-            if let breakdown { g.cost = breakdown }
+            g.quantity = gearQuantity ?? 1
+            g.capacity = isMagazine ? capacity : nil
+            g.includedWithFirearm = isMagazine && cameWithFirearm
+            if g.includedWithFirearm { g.cost = nil } else if let breakdown { g.cost = breakdown }
             for a in pending { context.insert(a); a.gear = g }
             if !isEditing { state.selectedGearID = g.id }
         case .firearm:

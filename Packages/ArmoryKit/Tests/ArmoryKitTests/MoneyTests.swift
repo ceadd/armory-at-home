@@ -87,3 +87,27 @@ func parsesTrickyMoney(text: String, locale: String, expected: String) {
     let want: Decimal? = expected.isEmpty ? nil : d(expected)
     #expect(MoneyParser.parse(text, locale: Locale(identifier: locale)) == want)
 }
+
+// MARK: Entering the total actually paid (tax included)
+
+@Test func totalPaidWorksTaxBackwards() throws {
+    let b = try TaxCalculator.breakdown(totalPaid: d("1189.00"), currency: "CAD", homeCurrency: "CAD", exchangeRate: 1,
+        taxes: [TaxComponent(label: "GST", rate: d("0.05")), TaxComponent(label: "PST", rate: d("0.07"))])
+    #expect(b.total == d("1189.00"))
+    #expect(b.subtotal == d("1061.61"))
+    #expect(b.taxLines.map(\.amount) == [d("53.08"), d("74.31")])
+}
+
+@Test func totalPaidStaysExactAfterRounding() throws {
+    let b = try TaxCalculator.breakdown(totalPaid: 100, currency: "CAD", homeCurrency: "CAD", exchangeRate: 1,
+        taxes: [TaxComponent(label: "HST", rate: d("0.13"))])
+    #expect(b.total == 100)                 // never off by a cent
+    #expect(b.subtotal + b.taxTotal == 100)
+    #expect(b.subtotal == d("88.50"))
+}
+
+@Test func totalPaidInUSDConverts() throws {
+    let b = try TaxCalculator.breakdown(totalPaid: 100, currency: "USD", homeCurrency: "CAD", exchangeRate: d("1.40"), taxes: [])
+    #expect(b.total == 140)
+    #expect(b.shelfPrice == 100)
+}

@@ -20,5 +20,5 @@ import Testing
     #expect(s.attention.filter { if case .staleValue = $0 { true } else { false } }.count == 2)
     #expect(try ctx.fetchCount(FetchDescriptor<RangeTrip>()) == 2)
     #expect(try ctx.fetchCount(FetchDescriptor<WishlistItem>()) == 3)
-    #expect(try ctx.fetchCount(FetchDescriptor<GearItem>()) == 4)
+    #expect(try ctx.fetchCount(FetchDescriptor<GearItem>()) == 5)
 }

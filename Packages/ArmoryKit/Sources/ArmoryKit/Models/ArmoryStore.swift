@@ -33,4 +33,18 @@ public enum ArmoryStore {
         }
         try context.save()
     }
+
+    /// Attachments added before sizes and thumbnails were stored get them once.
+    @MainActor @discardableResult
+    public static func backfillAttachmentInfo(_ context: ModelContext) throws -> Int {
+        let needing = try context.fetch(FetchDescriptor<FileAttachment>(predicate: #Predicate { $0.byteCount == 0 }))
+        var fixed = 0
+        for a in needing {
+            guard let data = a.data, !data.isEmpty else { continue }
+            a.setData(data)
+            fixed += 1
+        }
+        if fixed > 0 { try context.save() }
+        return fixed
+    }
 }

@@ -8,6 +8,8 @@ struct CostEntry: Equatable {
     var currency = ""
     var rateText = ""
     var taxPresetID: UUID?
+    /// The price typed is the total actually paid, tax included.
+    var taxIncluded = false
 
     struct Result {
         var breakdown: CostBreakdown?
@@ -47,7 +49,9 @@ struct CostEntry: Equatable {
         }
         let taxes = presets.first { $0.id == taxPresetID }?.components ?? []
         do {
-            let b = try TaxCalculator.breakdown(shelfPrice: price, currency: currency, homeCurrency: home, exchangeRate: rate, taxes: taxes)
+            let b = taxIncluded
+                ? try TaxCalculator.breakdown(totalPaid: price, currency: currency, homeCurrency: home, exchangeRate: rate, taxes: taxes)
+                : try TaxCalculator.breakdown(shelfPrice: price, currency: currency, homeCurrency: home, exchangeRate: rate, taxes: taxes)
             return Result(breakdown: b)
         } catch {
             return Result(priceError: "That price can't be used.")
@@ -65,9 +69,10 @@ struct CostEntryFields: View {
     var body: some View {
         let result = entry.evaluate(home: home, presets: presets)
         let isHome = entry.currency.uppercased() == home.uppercased()
-        LabeledContent(priceLabel) {
+        let label = entry.taxIncluded ? "Total paid (tax included)" : priceLabel
+        LabeledContent(label) {
             HStack(spacing: 8) {
-                TextField(priceLabel, text: $entry.priceText, prompt: Text("0.00"))
+                TextField(label, text: $entry.priceText, prompt: Text("0.00"))
                     .labelsHidden()
                     .multilineTextAlignment(.trailing)
                     .frame(minWidth: 90)
@@ -93,6 +98,18 @@ struct CostEntryFields: View {
             Text("No tax").tag(UUID?.none)
             ForEach(presets.filter { !$0.components.isEmpty }) { p in
                 Text(p.name).tag(Optional(p.id))
+            }
+        }
+        if entry.taxPresetID != nil {
+            Toggle("The price I typed already includes tax", isOn: Binding(get: { entry.taxIncluded }, set: { on in
+                // Keep the same purchase: swap the number shown between before-tax and total.
+                if let b = entry.evaluate(home: home, presets: presets).breakdown, entry.currency.uppercased() == home.uppercased() {
+                    entry.priceText = Formatters.plainNumber(on ? b.total : b.subtotal)
+                }
+                entry.taxIncluded = on
+            }))
+            if entry.taxIncluded, let b = entry.evaluate(home: home, presets: presets).breakdown {
+                Text("Before tax \(Formatters.money(b.subtotal, currency: home)) + \(Formatters.money(b.taxTotal, currency: home)) tax").font(.caption).foregroundStyle(.secondary)
             }
         }
         if entry.taxPresetID == nil && !UserDefaults.standard.bool(forKey: "hasDefaultTaxHintDismissed")

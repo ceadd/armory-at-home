@@ -58,6 +58,7 @@ struct FirearmDTO: Codable {
     var id: UUID; var createdAt: Date; var make: String; var model: String; var nickname: String
     var typeRaw: String; var actionRaw: String; var caliberIDs: [UUID]; var serialNumber: String
     var classificationRaw: String; var barrelLength: String; var condition: String; var storageLocation: String
+    var yearMade: Int?
     var acquiredDate: Date?; var acquiredFrom: String; var cost: CostDTO?; var estimatedValue: ExactDecimal?
     var valueUpdatedAt: Date?; var statusRaw: String; var soldDate: Date?; var soldPrice: ExactDecimal?; var notes: String
 }
@@ -73,6 +74,8 @@ struct GearDTO: Codable {
     var purchaseDate: Date; var store: String; var cost: CostDTO?; var notes: String
     // Added in 1.0.2; missing in older backups.
     var estimatedValue: ExactDecimal?; var valueUpdatedAt: Date?
+    // Added in 1.0.5.
+    var quantity: Int?; var capacity: Int?; var includedWithFirearm: Bool?
 }
 
 struct TripDTO: Codable {

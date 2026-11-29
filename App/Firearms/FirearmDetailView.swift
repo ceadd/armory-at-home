@@ -10,6 +10,7 @@ struct FirearmDetailView: View {
     @State private var editingValue = false
     @State private var valueText = ""
     @State private var showingSold = false
+    @State private var editingPrice = false
     @State private var pendingDelete: Firearm?
 
     var body: some View {
@@ -21,6 +22,7 @@ struct FirearmDetailView: View {
                     costCard
                     ammoCard
                     roundsCard
+                    magazinesCard
                     gearCard
                     Card(title: "Receipts & documents") {
                         DocumentList(documents: firearm.documents) { $0.firearm = firearm }
@@ -47,6 +49,7 @@ struct FirearmDetailView: View {
             }
         }
         .sheet(isPresented: $showingSold) { MarkSoldSheet(firearm: firearm) }
+        .sheet(isPresented: $editingPrice) { FirearmPriceSheet(firearm: firearm) }
         .confirmDelete(firearm: $pendingDelete) { g in
             state.selectedFirearmID = nil
             context.delete(g)
@@ -92,6 +95,7 @@ struct FirearmDetailView: View {
             detailRow("Make", firearm.make)
             detailRow("Model", firearm.model)
             detailRow("Type", firearm.type.displayName)
+            detailRow("Year made", firearm.yearMade.map(String.init) ?? "")
             detailRow("Barrel", firearm.barrelLength)
             detailRow("Condition", firearm.condition)
             detailRow("Storage", firearm.storageLocation)
@@ -126,11 +130,14 @@ struct FirearmDetailView: View {
             if let updated = firearm.valueUpdatedAt {
                 Text("Value updated \(updated.formatted(.relative(presentation: .named)))").font(.callout).foregroundStyle(.secondary)
             }
-            Button("Update Value…") {
-                valueText = firearm.estimatedValue.map(Formatters.plainNumber) ?? ""
-                editingValue = true
+            HStack {
+                Button("Edit Price Paid…") { editingPrice = true }
+                Button("Update Value…") {
+                    valueText = firearm.estimatedValue.map(Formatters.plainNumber) ?? ""
+                    editingValue = true
+                }
+                .popover(isPresented: $editingValue, arrowEdge: .bottom) { valuePopover }
             }
-            .popover(isPresented: $editingValue, arrowEdge: .bottom) { valuePopover }
         }
     }
 
@@ -186,8 +193,9 @@ struct FirearmDetailView: View {
     }
 
     private var gearCard: some View {
-        let items = (firearm.gear ?? []).sorted { $0.name < $1.name }
-        let total = items.reduce(Decimal(0)) { $0 + $1.currentValue }
+        let all = firearm.gear ?? []
+        let items = all.filter { !$0.isMagazine }.sorted { $0.name < $1.name }
+        let total = all.reduce(Decimal(0)) { $0 + $1.currentValue }
         return Card(title: "Gear on this firearm") {
             if items.isEmpty {
                 Text("Scopes, red dots, magazines and the like.").foregroundStyle(.secondary)
@@ -199,15 +207,47 @@ struct FirearmDetailView: View {
                     Text(Formatters.money(g.currentValue, currency: currency)).monospacedDigit().foregroundStyle(.secondary)
                 }
             }
-            if !items.isEmpty {
+            if !all.isEmpty {
                 Divider()
                 HStack {
-                    Text("With gear").fontWeight(.semibold)
+                    Text("With gear and magazines").fontWeight(.semibold)
                     Spacer()
                     Text(Formatters.money((firearm.estimatedValue ?? firearm.paidTotal) + total, currency: currency)).fontWeight(.semibold).monospacedDigit()
                 }
             }
             Button("Add Gear…") { state.sheet = .purchase(.gear, PurchasePrefill(firearmID: firearm.id)) }.controlSize(.small)
+        }
+    }
+
+    private var magazinesCard: some View {
+        let mags = (firearm.gear ?? []).filter(\.isMagazine).sorted { ($0.includedWithFirearm ? 0 : 1, $0.name) < ($1.includedWithFirearm ? 0 : 1, $1.name) }
+        let count = mags.reduce(0) { $0 + $1.quantity }
+        let spent = mags.reduce(Decimal(0)) { $0 + $1.paidTotal }
+        return Card(title: "Magazines") {
+            if mags.isEmpty {
+                Text("Record the magazines that came with it and any you bought.").foregroundStyle(.secondary)
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("\(count)").font(.title2.weight(.semibold))
+                    Text("magazine\(count == 1 ? "" : "s") · \(Formatters.money(spent, currency: currency)) spent on extras").foregroundStyle(.secondary)
+                }
+            }
+            ForEach(mags) { m in
+                HStack(alignment: .firstTextBaseline) {
+                    Button(m.name.isEmpty ? "Magazines" : m.name) { state.show(gear: m.id) }.buttonStyle(.link).lineLimit(1)
+                    Text("\(m.quantity)×\(m.capacity.map { " \($0)-rd" } ?? "")").foregroundStyle(.secondary)
+                    Spacer()
+                    if m.includedWithFirearm {
+                        Text("Came with it").foregroundStyle(.secondary)
+                    } else {
+                        Text(m.pricePerItem.map { "\(Formatters.money($0, currency: currency)) each" } ?? "No price").monospacedDigit().foregroundStyle(.secondary)
+                    }
+                }
+            }
+            Button("Add Magazines…") {
+                state.sheet = .purchase(.gear, PurchasePrefill(firearmID: firearm.id, category: "Magazines"))
+            }
+            .controlSize(.small)
         }
     }
 
@@ -273,5 +313,55 @@ struct MarkSoldSheet: View {
             .padding(20)
         }
         .frame(width: 400)
+    }
+}
+
+/// Change what was paid for a firearm without going through the whole edit form.
+struct FirearmPriceSheet: View {
+    @Bindable var firearm: Firearm
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @Query(sort: \TaxPreset.sortOrder) private var presets: [TaxPreset]
+    @AppStorage(SettingsKeys.homeCurrency) private var home = SettingsDefaults.homeCurrency
+    @State private var cost = CostEntry()
+    @State private var loaded = false
+
+    var body: some View {
+        let result = cost.evaluate(home: home, presets: presets)
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Price Paid for \(firearm.displayName)").font(.title3.weight(.semibold)).padding([.horizontal, .top], 20)
+            Form {
+                CostEntryFields(entry: $cost, home: home, presets: presets)
+                if let b = result.breakdown {
+                    LabeledContent("Total paid") { Text(Formatters.money(b.total, currency: home)).fontWeight(.semibold) }
+                } else {
+                    Text("Leave the price empty if you don't know it.").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .formStyle(.grouped)
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Save") {
+                    firearm.cost = result.breakdown
+                    context.saveOrAlert()
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(!result.isValid)
+            }
+            .padding(20)
+        }
+        .frame(width: 480)
+        .moneyDefaults { home, rate, presetID in
+            guard !loaded else { return }
+            loaded = true
+            cost = CostEntry.from(firearm.cost, home: home, defaultRate: rate, defaultPresetID: presetID, presets: presets)
+            // Show the total actually paid, so it matches "Paid" on the card.
+            if let c = firearm.cost, c.currency.uppercased() == home.uppercased(), !c.taxLines.isEmpty, cost.taxPresetID != nil {
+                cost.taxIncluded = true
+                cost.priceText = Formatters.plainNumber(c.total)
+            }
+        }
     }
 }

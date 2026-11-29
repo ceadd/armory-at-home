@@ -12,6 +12,8 @@ struct PhotoGallery: View {
     @State private var importing = false
     @State private var error: String?
     @State private var dropTargeted = false
+    @State private var previewURL: URL?
+    @State private var previewURLs: [URL] = []
 
     var body: some View {
         let photos = firearm.photos
@@ -31,7 +33,13 @@ struct PhotoGallery: View {
                     AttachmentImage(data: current.data)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .clipShape(RoundedRectangle(cornerRadius: 14))
+                        .contentShape(Rectangle())
+                        .onTapGesture { open(current, all: photos) }
+                        .help("Click to see it full size")
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction { open(current, all: photos) }
                         .contextMenu {
+                            Button("View Full Size") { open(current, all: photos) }
                             Button("Make Cover Photo") { makeCover(current) }
                             Button("Add Photos…") { importing = true }
                             Divider()
@@ -69,6 +77,7 @@ struct PhotoGallery: View {
         .alert("Couldn't add photo", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
             Button("OK") { error = nil }
         } message: { Text(error ?? "") }
+        .quickLookPreview($previewURL, in: previewURLs)
         .onKeyPress(.leftArrow) { index = max(index - 1, 0); return .handled }
         .onKeyPress(.rightArrow) { index = min(index + 1, max(photos.count - 1, 0)); return .handled }
     }
@@ -84,6 +93,12 @@ struct PhotoGallery: View {
             }
         }
         context.saveOrAlert()
+    }
+
+    /// Opens Quick Look (zoom, arrow keys between photos).
+    private func open(_ photo: FileAttachment, all: [FileAttachment]) {
+        previewURLs = all.compactMap { Attachments.temporaryURL(for: $0) }
+        previewURL = Attachments.temporaryURL(for: photo)
     }
 
     private func makeCover(_ photo: FileAttachment) {
@@ -112,9 +127,6 @@ struct DocumentList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if documents.isEmpty {
-                Text("No documents yet. Drop a receipt here.").font(.callout).foregroundStyle(.secondary)
-            }
             ForEach(documents) { doc in
                 HStack(spacing: 8) {
                     Image(systemName: doc.filename.lowercased().hasSuffix(".pdf") ? "doc.richtext" : "photo")
@@ -132,10 +144,21 @@ struct DocumentList: View {
                     Button("Delete", role: .destructive) { context.delete(doc); context.saveOrAlert() }
                 }
             }
-            Button("Add Document…") { importing = true }.controlSize(.small)
+            Button { importing = true } label: {
+                VStack(spacing: 4) {
+                    Image(systemName: "doc.badge.plus").font(.system(size: 20))
+                    Text(documents.isEmpty ? "Drop receipts here" : "Drop more here").font(.callout)
+                    Text("or click to choose PDFs or photos").font(.caption).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, minHeight: 74)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .background(RoundedRectangle(cornerRadius: 10).strokeBorder(style: StrokeStyle(lineWidth: dropTargeted ? 2 : 1, dash: [5]))
+                .foregroundStyle(dropTargeted ? Color.accentColor : Color.secondary.opacity(0.5)))
+            .accessibilityLabel("Add receipts or documents")
         }
-        .padding(4)
-        .background(RoundedRectangle(cornerRadius: 8).strokeBorder(dropTargeted ? Color.accentColor : .clear, lineWidth: 2))
         .dropDestination(for: URL.self) { urls, _ in add(urls); return true } isTargeted: { dropTargeted = $0 }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.pdf, .image], allowsMultipleSelection: true) { result in
             if case let .success(urls) = result { add(urls) }

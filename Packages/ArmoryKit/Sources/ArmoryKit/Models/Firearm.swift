@@ -13,6 +13,8 @@ import SwiftData
     public var serialNumber: String = ""
     public var classificationRaw: String = Classification.nonRestricted.rawValue
     public var barrelLength: String = ""
+    /// Year of manufacture, when known.
+    public var yearMade: Int?
     public var condition: String = ""
     public var storageLocation: String = ""
     public var acquiredDate: Date?

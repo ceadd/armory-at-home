@@ -6,10 +6,8 @@ struct SerialNumberRow: View {
     let serial: String
     @State private var revealed = false
 
-    private var masked: String {
-        guard serial.count > 4 else { return String(repeating: "•", count: max(serial.count, 4)) }
-        return "•••• " + serial.suffix(4)
-    }
+    /// Fully hidden: the same number of dots every time, so not even the length shows.
+    private var masked: String { "••••••••" }
 
     var body: some View {
         LabeledContent("Serial number") {

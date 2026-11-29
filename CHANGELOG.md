@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.5
+
+- **Edit what you paid** for a firearm right from its Cost & value card (Edit Price Paid…). Price fields now have "The price I typed already includes tax": type exactly what you paid and the tax is worked out backwards, to the cent.
+- The firearm form shows Purchase and Value near the top, so the price is easy to find.
+- **Magazines**: record magazines per firearm, how many, their capacity, and the price per magazine. Mark the ones that came with the firearm (no extra cost). Each firearm has a Magazines card.
+- **Year made** field for firearms.
+- The **serial number is fully hidden** until you click the eye.
+- **Receipts** have a drop zone like photos, and **clicking a photo opens it full size** (zoom, arrow keys between photos).
+- Fix: photos and receipts added in older versions now show their size and thumbnails.
+
 ## 1.0.4
 
 - **Updates install themselves.** Click Install and Relaunch: the app downloads the update, checks it, replaces itself, clears the macOS download warning (`xattr -cr`), and reopens.

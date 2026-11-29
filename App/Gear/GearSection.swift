@@ -88,6 +88,14 @@ struct GearSection: View {
         } message: { _ in Text("Its receipts are deleted too.") }
     }
 
+    private func subtitle(_ g: GearItem) -> String {
+        var parts: [String] = []
+        if g.quantity > 1 || g.isMagazine { parts.append("\(g.quantity)×\(g.capacity.map { " \($0)-rd" } ?? "")") }
+        if let each = g.pricePerItem, g.quantity > 1 { parts.append("\(Formatters.money(each, currency: currency)) each") }
+        parts.append(g.firearm.map { "\(g.includedWithFirearm ? "Came with" : "On") \($0.displayName)" } ?? "Not on a firearm")
+        return parts.joined(separator: " · ")
+    }
+
     private func row(_ g: GearItem) -> some View {
         HStack(spacing: 12) {
             AttachmentImage(data: g.photos.first?.thumbnail, placeholder: "wrench.and.screwdriver")
@@ -96,10 +104,11 @@ struct GearSection: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(g.name.isEmpty ? "Gear" : g.name).fontWeight(.semibold).lineLimit(1)
-                Text(g.firearm.map { "On \($0.displayName)" } ?? "Not on a firearm").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(subtitle(g)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
-            Text(Formatters.money(g.currentValue, currency: currency)).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+            Text(g.includedWithFirearm ? "Came with it" : Formatters.money(g.currentValue, currency: currency))
+                .font(.caption).monospacedDigit().foregroundStyle(.secondary)
         }
         .padding(.vertical, 3)
         .accessibilityElement(children: .combine)
@@ -131,11 +140,22 @@ struct GearDetailView: View {
                         .foregroundStyle(.secondary)
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 14, alignment: .top)], alignment: .leading, spacing: 14) {
+                    if item.isMagazine || item.quantity > 1 {
+                        Card(title: item.isMagazine ? "Magazines" : "Quantity") {
+                            LabeledContent("How many", value: "\(item.quantity)")
+                            if let c = item.capacity { LabeledContent("Capacity", value: "\(c) rounds") }
+                            if item.includedWithFirearm {
+                                LabeledContent("Cost", value: "Came with the firearm")
+                            } else if let each = item.pricePerItem {
+                                LabeledContent("Price each", value: Formatters.money(each, currency: currency))
+                            }
+                        }
+                    }
                     Card(title: "Cost & value") {
                         HStack(spacing: 24) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Paid").foregroundStyle(.secondary)
-                                Text(item.cost.map { Formatters.money($0.total, currency: currency) } ?? "—").font(.title2.weight(.semibold))
+                                Text(item.includedWithFirearm ? "Included" : (item.cost.map { Formatters.money($0.total, currency: currency) } ?? "—")).font(.title2.weight(.semibold))
                             }
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Est. value").foregroundStyle(.secondary)

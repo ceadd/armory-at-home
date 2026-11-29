@@ -74,3 +74,17 @@ private func pngData(width: Int, height: Int) -> Data {
     #expect(restored.thumbnail != nil)
     #expect(restored.byteCount == a.byteCount)
 }
+
+@MainActor @Test func backfillsSizesAndThumbnailsForOlderAttachments() throws {
+    let ctx = try makeTestContext()
+    let doc = FileAttachment(); doc.kind = .document; doc.data = Data("%PDF-1.4 old receipt".utf8)   // set the old way
+    let photo = FileAttachment(); photo.kind = .photo; photo.data = pngData(width: 600, height: 400)
+    ctx.insert(doc); ctx.insert(photo)
+    try ctx.save()
+    #expect(doc.byteCount == 0 && photo.thumbnail == nil)
+    let fixed = try ArmoryStore.backfillAttachmentInfo(ctx)
+    #expect(fixed == 2)
+    #expect(doc.byteCount == 20)
+    #expect(photo.thumbnail != nil)
+    #expect(try ArmoryStore.backfillAttachmentInfo(ctx) == 0) // only once
+}

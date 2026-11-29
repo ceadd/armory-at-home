@@ -6,6 +6,7 @@ import Observation
 struct PurchasePrefill {
     var caliberID: UUID?
     var firearmID: UUID? = nil
+    var category: String? = nil
     var product = ""
     var shelfPrice: Decimal?
     var currency: String?

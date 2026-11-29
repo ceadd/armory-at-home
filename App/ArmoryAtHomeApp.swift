@@ -23,6 +23,7 @@ struct ArmoryAtHomeApp: App {
                 c = try ArmoryStore.makeContainer(url: LibraryLocation.storeURL)
             }
             try ArmoryStore.seedTaxPresetsIfNeeded(c.mainContext)
+            try? ArmoryStore.backfillAttachmentInfo(c.mainContext)
             if options.demo { try DemoLibrary.populate(c.mainContext, now: .now) }
             opened = c
         } catch {

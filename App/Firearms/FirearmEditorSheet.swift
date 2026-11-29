@@ -23,6 +23,7 @@ struct FirearmEditorSheet: View {
     @State private var serial = ""
     @State private var classification: Classification = .nonRestricted
     @State private var barrel = ""
+    @State private var yearText = ""
     @State private var condition = ""
     @State private var storage = ""
     @State private var hasAcquiredDate = true
@@ -41,7 +42,11 @@ struct FirearmEditorSheet: View {
     private var costResult: CostEntry.Result { cost.evaluate(home: home, presets: presets) }
     private var valueValid: Bool { valueText.trimmingCharacters(in: .whitespaces).isEmpty || MoneyParser.parse(valueText, locale: .current) != nil }
     private var nameMissing: Bool { make.trimmingCharacters(in: .whitespaces).isEmpty && model.trimmingCharacters(in: .whitespaces).isEmpty }
-    private var canSave: Bool { !nameMissing && !caliberIDs.isEmpty && costResult.isValid && valueValid }
+    private var year: Int? { Int(yearText.trimmingCharacters(in: .whitespaces)) }
+    private var yearValid: Bool {
+        yearText.trimmingCharacters(in: .whitespaces).isEmpty || (year.map { $0 >= 1700 && $0 <= Calendar.current.component(.year, from: .now) } ?? false)
+    }
+    private var canSave: Bool { !nameMissing && !caliberIDs.isEmpty && costResult.isValid && valueValid && yearValid }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -59,6 +64,27 @@ struct FirearmEditorSheet: View {
                     if nameMissing && loaded {
                         Text("Enter a make or model.").font(.caption).foregroundStyle(.secondary)
                     }
+                }
+                Section("Purchase") {
+                    Toggle("I know when I got it", isOn: $hasAcquiredDate)
+                    if hasAcquiredDate {
+                        DatePicker("Acquired", selection: $acquiredDate, displayedComponents: .date)
+                    }
+                    TextField("Bought from", text: $acquiredFrom, prompt: Text("Store or person"))
+                    CostEntryFields(entry: $cost, home: home, presets: presets)
+                    if let b = costResult.breakdown {
+                        LabeledContent("Total paid") {
+                            Text(Formatters.money(b.total, currency: home)).fontWeight(.semibold)
+                        }
+                    }
+                }
+                Section {
+                    TextField("Estimated value", text: $valueText, prompt: Text("What it would sell for today"))
+                    if !valueValid { Text("Enter an amount like 950.").font(.caption).foregroundStyle(.red) }
+                } header: {
+                    Text("Value")
+                } footer: {
+                    Text("Leave empty if you're not sure — it will count at what you paid.").foregroundStyle(.secondary)
                 }
                 Section {
                     if calibers.isEmpty {
@@ -85,30 +111,11 @@ struct FirearmEditorSheet: View {
                     Picker("Classification", selection: $classification) {
                         ForEach(Classification.allCases) { Text($0.displayName).tag($0) }
                     }
+                    TextField("Year made", text: $yearText, prompt: Text("If known, e.g. 1944"))
+                    if !yearValid { Text("Enter a year like 1944.").font(.caption).foregroundStyle(.red) }
                     TextField("Barrel length", text: $barrel, prompt: Text("e.g. 18.5 in"))
                     TextField("Condition", text: $condition, prompt: Text("e.g. New, Very good"))
                     TextField("Storage location", text: $storage, prompt: Text("e.g. Safe A"))
-                }
-                Section("Purchase") {
-                    Toggle("I know when I got it", isOn: $hasAcquiredDate)
-                    if hasAcquiredDate {
-                        DatePicker("Acquired", selection: $acquiredDate, displayedComponents: .date)
-                    }
-                    TextField("Bought from", text: $acquiredFrom, prompt: Text("Store or person"))
-                    CostEntryFields(entry: $cost, home: home, presets: presets)
-                    if let b = costResult.breakdown {
-                        LabeledContent("Total paid") {
-                            Text(Formatters.money(b.total, currency: home)).fontWeight(.semibold)
-                        }
-                    }
-                }
-                Section {
-                    TextField("Estimated value", text: $valueText, prompt: Text("What it would sell for today"))
-                    if !valueValid { Text("Enter an amount like 950.").font(.caption).foregroundStyle(.red) }
-                } header: {
-                    Text("Value")
-                } footer: {
-                    Text("Leave empty if you're not sure — it will count at what you paid.").foregroundStyle(.secondary)
                 }
                 Section("Notes") {
                     TextEditor(text: $notes).frame(minHeight: 70)
@@ -137,6 +144,7 @@ struct FirearmEditorSheet: View {
             make = g.make; model = g.model; nickname = g.nickname; type = g.type; action = g.action
             caliberIDs = Set((g.calibers ?? []).map(\.id)); serial = g.serialNumber; classification = g.classification
             barrel = g.barrelLength; condition = g.condition; storage = g.storageLocation
+            yearText = g.yearMade.map(String.init) ?? ""
             hasAcquiredDate = g.acquiredDate != nil; acquiredDate = g.acquiredDate ?? .now; acquiredFrom = g.acquiredFrom
             valueText = g.estimatedValue.map(Formatters.plainNumber) ?? ""
             notes = g.notes
@@ -164,6 +172,7 @@ struct FirearmEditorSheet: View {
         g.serialNumber = serial.trimmingCharacters(in: .whitespaces)
         g.classification = classification
         g.barrelLength = barrel; g.condition = condition; g.storageLocation = storage
+        g.yearMade = year
         g.acquiredDate = hasAcquiredDate ? acquiredDate : nil
         g.acquiredFrom = acquiredFrom
         if existing == nil || cost != initialCost {
