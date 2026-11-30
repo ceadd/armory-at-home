@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.10
 
 - **Fix: wishlist prices with tax included.** Ticking "The price I typed already includes tax" on a wishlist item, or saving a purchase to the wishlist that way, added the tax a second time. The before-tax price is now worked out first.
 - **Fix: a possible crash deleting a custom tax preset** (or restoring a backup with Settings open).
