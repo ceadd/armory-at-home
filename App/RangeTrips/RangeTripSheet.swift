@@ -20,7 +20,7 @@ struct RangeTripSheet: View {
         var caliberID: UUID?
         var lotID: UUID?
         var roundsText = "50"
-        var rounds: Int? { Int(roundsText.trimmingCharacters(in: .whitespaces)) }
+        var rounds: Int? { CountParser.parse(roundsText) }
     }
 
     @State private var date = Date.now
@@ -32,7 +32,8 @@ struct RangeTripSheet: View {
     @State private var wishlisted: Set<UUID> = []
 
     private var existing: RangeTrip? { trips.first { $0.id == tripID } }
-    private var ownedFirearms: [Firearm] { firearms.filter { $0.status == .owned }.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending } }
+    /// Owned firearms, plus any sold one this trip already lists (so editing an old trip still shows it).
+    private var ownedFirearms: [Firearm] { firearms.filter { g in g.status == .owned || lines.contains { $0.firearmID == g.id } }.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending } }
     private var calibers: [Caliber] { allCalibers.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
     private var previousLocations: [String] { Array(Set(trips.map(\.location).filter { !$0.isEmpty })).sorted() }
 

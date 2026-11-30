@@ -52,9 +52,26 @@ enum Attachments {
 struct AttachmentImage: View {
     let data: Data?
     var placeholder = "scope"
+    /// Set for large images so they're decoded once, not on every redraw.
+    var cacheKey: String?
+
+    private static let cache: NSCache<NSString, NSImage> = {
+        let c = NSCache<NSString, NSImage>()
+        c.countLimit = 24
+        return c
+    }()
+
+    private var image: NSImage? {
+        guard let data else { return nil }
+        guard let cacheKey else { return NSImage(data: data) }
+        if let hit = Self.cache.object(forKey: cacheKey as NSString) { return hit }
+        guard let made = NSImage(data: data) else { return nil }
+        Self.cache.setObject(made, forKey: cacheKey as NSString)
+        return made
+    }
 
     var body: some View {
-        if let data, let image = NSImage(data: data) {
+        if let image {
             Image(nsImage: image).resizable().scaledToFill()
         } else {
             Image(systemName: placeholder)

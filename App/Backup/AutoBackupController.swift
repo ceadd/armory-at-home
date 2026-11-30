@@ -25,17 +25,19 @@ import SwiftData
         let freq = BackupFrequency(rawValue: d.string(forKey: SettingsKeys.autoBackupFrequency) ?? "") ?? .weekly
         let lastTime = d.double(forKey: SettingsKeys.lastAutoBackup)
         let last = lastTime > 0 ? Date(timeIntervalSince1970: lastTime) : nil
-        guard AutoBackupPolicy.isDue(last: last, frequency: freq, now: .now), !running else { return }
+        guard AutoBackupPolicy.isDue(last: last, frequency: freq, now: .now), !Self.running else { return }
         Task { await runNow() }
     }
 
-    private var running = false
+    /// Shared, so Settings › Back Up Now and the hourly check never write at the same time.
+    private static var running = false
 
     /// Backs up into the chosen folder now (off the main thread). Returns an error message, or nil on success.
     @discardableResult
     func runNow() async -> String? {
-        running = true
-        defer { running = false }
+        guard !Self.running else { return nil }   // one backup at a time
+        Self.running = true
+        defer { Self.running = false }
         let d = UserDefaults.standard
         guard let folder = Self.resolveFolder() else {
             let msg = "Choose a backup folder in Settings › Backups."

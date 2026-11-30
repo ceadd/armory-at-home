@@ -23,7 +23,7 @@ struct AdjustCountSheet: View {
     @State private var error: String?
 
     private var lot: AmmoLot? { lots.first { $0.id == lotID } }
-    private var newCount: Int? { Int(newCountText.trimmingCharacters(in: .whitespaces)) }
+    private var newCount: Int? { CountParser.parse(newCountText) }
     private var valid: Bool {
         guard let lot, let n = newCount else { return false }
         return n >= 0 && n <= lot.maxRemaining && n != lot.quantityRemaining

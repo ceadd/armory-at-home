@@ -16,7 +16,7 @@ struct CaliberEditorSheet: View {
     private var existing: Caliber? { calibers.first { $0.id == caliberID } }
     private var trimmed: String { name.trimmingCharacters(in: .whitespaces) }
     private var duplicate: Bool { calibers.contains { $0.id != caliberID && $0.name.caseInsensitiveCompare(trimmed) == .orderedSame } }
-    private var target: Int? { targetText.isEmpty ? 0 : Int(targetText.filter(\.isNumber)) }
+    private var target: Int? { targetText.isEmpty ? 0 : CountParser.parse(targetText) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {

@@ -60,11 +60,18 @@ enum LibraryLocation {
         relaunch()
     }
 
+    /// Quits and opens again. The reopen runs through launchd: a process the app starts itself is stopped when the app quits.
     @MainActor static func relaunch() {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        p.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", Bundle.main.bundlePath]
-        try? p.run()
+        let label = "com.ceadd.ArmoryAtHome.relaunch.\(UUID().uuidString.prefix(8))"
+        let script = FileManager.default.temporaryDirectory.appending(path: "ArmoryRelaunch-\(label).sh")
+        let text = UpdateInstaller.relaunchScript(target: Bundle.main.bundleURL, pid: ProcessInfo.processInfo.processIdentifier, jobLabel: label)
+        if (try? text.write(to: script, atomically: true, encoding: .utf8)) != nil {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+            p.arguments = ["submit", "-l", label, "--", "/bin/sh", script.path]
+            try? p.run()
+            p.waitUntilExit()
+        }
         NSApp.terminate(nil)
     }
 

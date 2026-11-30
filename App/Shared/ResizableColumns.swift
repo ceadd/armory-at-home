@@ -15,6 +15,8 @@ struct ResizableColumns<Leading: View, Trailing: View>: View {
     private let trailing: Trailing
     @AppStorage private var storedWidth: Double
     @State private var dragStart: Double?
+    /// The width while dragging; saved to `storedWidth` when the drag ends.
+    @State private var liveWidth: Double?
 
     /// - Parameter side: which column has the adjustable width; the other takes the rest.
     init(key: String, side: Side = .leading, ideal: Double, min: Double, max: Double, otherMin: Double,
@@ -30,7 +32,7 @@ struct ResizableColumns<Leading: View, Trailing: View>: View {
 
     var body: some View {
         GeometryReader { geo in
-            let width = clamped(storedWidth, total: geo.size.width)
+            let width = clamped(liveWidth ?? storedWidth, total: geo.size.width)
             HStack(spacing: 0) {
                 if side == .leading {
                     leading.frame(width: width).frame(maxHeight: .infinity)
@@ -59,18 +61,20 @@ struct ResizableColumns<Leading: View, Trailing: View>: View {
                 Color.clear
                     .frame(width: 9)
                     .contentShape(Rectangle())
-                    .onHover { inside in
-                        if inside { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() }
-                    }
+                    .pointerStyle(.columnResize)
                     .gesture(
                         DragGesture(minimumDistance: 1, coordinateSpace: .global)
                             .onChanged { value in
                                 let start = dragStart ?? width
                                 dragStart = start
                                 let moved = side == .leading ? value.translation.width : -value.translation.width
-                                storedWidth = clamped(start + moved, total: total)
+                                liveWidth = clamped(start + moved, total: total)
                             }
-                            .onEnded { _ in dragStart = nil }
+                            .onEnded { _ in
+                                if let liveWidth { storedWidth = liveWidth }
+                                liveWidth = nil
+                                dragStart = nil
+                            }
                     )
                     .accessibilityElement()
                     .accessibilityLabel("Column divider")

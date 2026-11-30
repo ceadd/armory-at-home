@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **Fix: crash on huge numbers.** Typing a very large count (boxes, rounds, quantity) could crash the app. Counts now top out at 10,000,000.
+- **Fix: magazines "came with the firearm".** Turning it on and then changing the category away from Magazines hid the price and saved the item with no cost.
+- **Fix: "Use the Newer Copy" now restarts the app.** The restart is handled by macOS, the same way updates are.
+- **Fix: a failed purchase edit no longer leaves half-saved changes.**
+- Editing gear or a range trip linked to a sold firearm still shows that firearm.
+- The column divider uses the standard resize pointer, which can't get stuck.
+- Big photos load faster, and old update and restart files are cleaned up.
+- Two backups can no longer run at the same time.
+
 ## 1.0.8
 
 - **Reorder photos by dragging.** The first photo is the cover. There's also a Make Cover button, and Move Left / Move Right in the right-click menu.

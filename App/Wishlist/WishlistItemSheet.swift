@@ -18,7 +18,7 @@ struct WishlistItemSheet: View {
     @State private var loaded = false
 
     private var existing: WishlistItem? { items.first { $0.id == itemID } }
-    private var quantity: Int? { Int(quantityText.trimmingCharacters(in: .whitespaces)).flatMap { $0 > 0 ? $0 : nil } }
+    private var quantity: Int? { CountParser.parse(quantityText).flatMap { $0 > 0 ? $0 : nil } }
     private var result: CostEntry.Result { cost.evaluate(home: home, presets: presets, required: true) }
 
     var body: some View {

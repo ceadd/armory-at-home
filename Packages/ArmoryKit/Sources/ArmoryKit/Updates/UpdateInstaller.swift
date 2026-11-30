@@ -51,6 +51,17 @@ public enum UpdateInstaller {
         """
     }
 
+    /// A shell script that waits for the app to quit and opens it again. Runs as a launchd job like the installer.
+    public static func relaunchScript(target: URL, pid: Int32, jobLabel: String) -> String {
+        """
+        #!/bin/sh
+        while kill -0 \(pid) 2>/dev/null; do sleep 0.3; done
+        /usr/bin/open \(quote(target.path))
+        /bin/launchctl remove \(quote(jobLabel))
+
+        """
+    }
+
     /// Single-quotes a path for /bin/sh.
     static func quote(_ s: String) -> String {
         "'" + s.replacingOccurrences(of: "'", with: #"'\''"#) + "'"

@@ -56,27 +56,29 @@ struct PurchaseSheet: View {
     private var editingLot: AmmoLot? { kind == .ammo ? lots.first { $0.id == editingID } : nil }
     private var editingGear: GearItem? { kind == .gear ? gearItems.first { $0.id == editingID } : nil }
     private var isEditing: Bool { editingID != nil }
-    private var boxes: Int? { Int(boxesText.trimmingCharacters(in: .whitespaces)) }
-    private var perBox: Int? { Int(perBoxText.trimmingCharacters(in: .whitespaces)) }
+    private var boxes: Int? { CountParser.parse(boxesText) }
+    private var perBox: Int? { CountParser.parse(perBoxText) }
     private var quantity: Int? {
         guard let b = boxes, let p = perBox, b > 0, p > 0 else { return nil }
-        return b * p
+        return CountParser.product(b, p)
     }
     /// Rounds still on hand for a new purchase that was partly used before it was added.
     private var roundsLeft: Int? {
         guard kind == .ammo else { return quantity }
         if let lot = editingLot {
             guard leftText != initialLeftText else { return lot.quantityRemaining }
-            guard let q = quantity, let n = Int(leftText.trimmingCharacters(in: .whitespaces)), n >= 0, n <= q - lot.roundsOnTrips else { return nil }
+            guard let q = quantity, let n = CountParser.parse(leftText), n >= 0, n <= q - lot.roundsOnTrips else { return nil }
             return n
         }
         guard partlyUsed else { return quantity }
-        guard let q = quantity, let n = Int(leftText.trimmingCharacters(in: .whitespaces)), n >= 0, n <= q else { return nil }
+        guard let q = quantity, let n = CountParser.parse(leftText), n >= 0, n <= q else { return nil }
         return n
     }
     private var isMagazine: Bool { kind == .gear && gearCategory.trimmingCharacters(in: .whitespaces).caseInsensitiveCompare("Magazines") == .orderedSame }
-    private var gearQuantity: Int? { Int(gearQuantityText.trimmingCharacters(in: .whitespaces)).flatMap { $0 > 0 ? $0 : nil } }
-    private var capacity: Int? { Int(capacityText.trimmingCharacters(in: .whitespaces)).flatMap { $0 > 0 ? $0 : nil } }
+    /// "Came with the firearm" only applies to magazines (the toggle is hidden for other categories).
+    private var includedWithFirearm: Bool { isMagazine && cameWithFirearm }
+    private var gearQuantity: Int? { CountParser.parse(gearQuantityText).flatMap { $0 > 0 ? $0 : nil } }
+    private var capacity: Int? { CountParser.parse(capacityText).flatMap { $0 > 0 ? $0 : nil } }
     private var costResult: CostEntry.Result { cost.evaluate(home: home, presets: presets, required: true) }
     private var selectedCaliber: Caliber? { allCalibers.first { $0.id == caliberID } }
     private var categorySuggestions: [String] {
@@ -86,7 +88,7 @@ struct PurchaseSheet: View {
     private var caliberLocked: Bool { !(editingLot?.canChangeCaliber ?? true) }
 
     private var canSave: Bool {
-        if kind == .gear && cameWithFirearm {
+        if includedWithFirearm {
             return !gearName.trimmingCharacters(in: .whitespaces).isEmpty && gearFirearmID != nil && gearQuantity != nil
         }
         guard costResult.isValid, costResult.breakdown != nil || (isEditing && cost == initialCost) else { return false }
@@ -212,7 +214,7 @@ struct PurchaseSheet: View {
                         }
                     Picker("For firearm", selection: $gearFirearmID) {
                         Text("None").tag(UUID?.none)
-                        ForEach(firearms.filter { $0.status == .owned }.sorted { $0.displayName < $1.displayName }) {
+                        ForEach(firearms.filter { $0.status == .owned || $0.id == gearFirearmID }.sorted { $0.displayName < $1.displayName }) {
                             Text($0.displayName).tag(Optional($0.id))
                         }
                     }
@@ -228,7 +230,7 @@ struct PurchaseSheet: View {
                     }
                 }
             }
-            if !(kind == .gear && cameWithFirearm) {
+            if !includedWithFirearm {
                 Section {
                     CostEntryFields(entry: $cost, home: home, presets: presets,
                                     priceLabel: kind == .gear && (gearQuantity ?? 1) > 1 ? "Price for all \(gearQuantity ?? 1) (before tax)" : "Shelf price (before tax)")
@@ -267,7 +269,7 @@ struct PurchaseSheet: View {
             let added = isEditing ? 0 : (roundsLeft ?? q)
             after = (c.roundsOnHand + added, added, c.targetRounds)
         }
-        return PurchaseSummaryPanel(breakdown: (kind == .gear && cameWithFirearm) ? nil : b, currency: home, perRound: perRound, caliberName: selectedCaliber?.name,
+        return PurchaseSummaryPanel(breakdown: includedWithFirearm ? nil : b, currency: home, perRound: perRound, caliberName: selectedCaliber?.name,
                                     caliberAverage: avg, stockAfter: isEditing ? nil : after)
     }
 
@@ -347,12 +349,14 @@ struct PurchaseSheet: View {
                         try existing.adjustRemaining(to: left, reason: countReason.stored, in: context)
                     }
                 } catch ModelError.invalidRemaining(let maxLeft) {
+                    context.rollback()
                     saveError = "Rounds left must be between 0 and \(Formatters.rounds(maxLeft))."
                     return
                 } catch ModelError.quantityBelowUsed(let used) {
+                    context.rollback()
                     saveError = "\(Formatters.rounds(used)) rounds from this purchase are already used (range trips and corrections), so the quantity can't be lower than that."
                     return
-                } catch { saveError = error.localizedDescription; return }
+                } catch { context.rollback(); saveError = error.localizedDescription; return }
             } else {
                 lot.quantityPurchased = q
                 lot.quantityRemaining = q
@@ -369,7 +373,13 @@ struct PurchaseSheet: View {
             if let breakdown { lot.cost = breakdown }
             for a in pending { context.insert(a); a.lot = lot }
             if !isEditing {
-                if partlyUsed, let left = roundsLeft { try? lot.markUsedBeforeTracking(remaining: left, in: context) }
+                if partlyUsed, let left = roundsLeft {
+                    do { try lot.markUsedBeforeTracking(remaining: left, in: context) } catch {
+                        context.rollback()
+                        saveError = error.localizedDescription
+                        return
+                    }
+                }
                 state.selectedLotID = lot.id
             }
         case .gear:
@@ -383,7 +393,7 @@ struct PurchaseSheet: View {
             g.notes = notes
             g.quantity = gearQuantity ?? 1
             g.capacity = isMagazine ? capacity : nil
-            g.includedWithFirearm = isMagazine && cameWithFirearm
+            g.includedWithFirearm = includedWithFirearm
             if g.includedWithFirearm { g.cost = nil } else if let breakdown { g.cost = breakdown }
             for a in pending { context.insert(a); a.gear = g }
             if !isEditing { state.selectedGearID = g.id }

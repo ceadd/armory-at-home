@@ -44,12 +44,21 @@ struct ArmoryAtHomeApp: App {
         Self.cleanUpTemporaryFiles()
     }
 
-    /// Quick Look copies of receipts from earlier sessions.
+    /// Quick Look copies of receipts, and leftovers from updates and relaunches, from earlier sessions.
     private static func cleanUpTemporaryFiles() {
-        let tmp = FileManager.default.temporaryDirectory
-        let items = (try? FileManager.default.contentsOfDirectory(atPath: tmp.path)) ?? []
-        for name in items where name.hasPrefix("QuickLook-") || name.hasPrefix("ArmoryBackup-") {
-            try? FileManager.default.removeItem(at: tmp.appending(path: name))
+        let fm = FileManager.default
+        let tmp = fm.temporaryDirectory
+        let items = (try? fm.contentsOfDirectory(atPath: tmp.path)) ?? []
+        let hourAgo = Date.now.addingTimeInterval(-3600)
+        for name in items {
+            let url = tmp.appending(path: name)
+            if name.hasPrefix("QuickLook-") || name.hasPrefix("ArmoryBackup-") {
+                try? fm.removeItem(at: url)
+            } else if name.hasPrefix("ArmoryUpdate-") || name.hasPrefix("ArmoryRelaunch-") {
+                // Leave anything recent alone: its script may still be finishing.
+                let modified = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+                if modified < hourAgo { try? fm.removeItem(at: url) }
+            }
         }
     }
 

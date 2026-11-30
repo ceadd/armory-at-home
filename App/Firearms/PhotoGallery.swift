@@ -82,7 +82,7 @@ struct PhotoGallery: View {
     private func large(_ photo: FileAttachment, photos: [FileAttachment]) -> some View {
         let number = (photos.firstIndex { $0.id == photo.id } ?? 0) + 1
         return Color.clear
-            .overlay { AttachmentImage(data: photo.data) }
+            .overlay { AttachmentImage(data: photo.data, cacheKey: "\(photo.id.uuidString)-\(photo.byteCount)") }
             .clipShape(RoundedRectangle(cornerRadius: 14))
             .contentShape(RoundedRectangle(cornerRadius: 14))
             .onTapGesture { open(photo, all: photos) }
