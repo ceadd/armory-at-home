@@ -1,3 +1,4 @@
+import AppKit
 import ArmoryKit
 import SwiftData
 import SwiftUI
@@ -65,8 +66,16 @@ struct RangeTripsSection: View {
         .confirmationDialog("Delete this range trip?", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), presenting: pendingDelete) { trip in
             Button("Delete", role: .destructive) {
                 if state.selectedTripID == trip.id { state.selectedTripID = nil }
-                try? RangeTripEditor.delete(trip, in: context)
                 pendingDelete = nil
+                do {
+                    try RangeTripEditor.delete(trip, in: context)
+                } catch {
+                    context.rollback()
+                    let alert = NSAlert()
+                    alert.messageText = "Couldn't delete the range trip"
+                    alert.informativeText = error.localizedDescription
+                    alert.runModal()
+                }
             }
         } message: { trip in
             Text("\(Formatters.rounds(trip.totalRounds)) rounds will go back into stock.")

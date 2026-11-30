@@ -76,52 +76,53 @@ public struct TripLine: Equatable {
             }
         }
 
-        if trip.modelContext == nil { context.insert(trip) }
-        // Detach the orphan draws so deleting the old entries doesn't delete them.
-        for draws in orphans.values { for d in draws { d.entry = nil } }
-        trip.entries = []
-        for entry in oldEntries { context.delete(entry) }
-
-        var oldestFirst: [(entry: RangeTripEntry, line: TripLine)] = []
-        for line in lines {
-            let entry = RangeTripEntry()
-            entry.firearm = line.firearm
-            entry.caliber = line.caliber
-            entry.rounds = line.rounds
-            context.insert(entry)
-            entry.trip = trip
-            if let lot = line.lot {
-                for draw in try Inventory.draw(line.rounds, caliberName: lot.product, from: [lot]) {
-                    context.insert(draw)
-                    draw.entry = entry
-                }
-            } else {
-                oldestFirst.append((entry, line))
-            }
-        }
-        for (entry, line) in oldestFirst {
-            var remaining = line.rounds
-            // Reuse rounds from deleted purchases first, at their recorded cost.
-            while remaining > 0, var pool = orphans[line.caliber.id], !pool.isEmpty {
-                let d = pool.removeFirst()
-                if d.rounds > remaining {
-                    d.rounds = remaining
-                }
-                remaining -= d.rounds
-                d.entry = entry
-                orphans[line.caliber.id] = pool
-            }
-            if remaining > 0 {
-                let draws = try Inventory.draw(remaining, caliberName: line.caliber.name, from: line.caliber.lots ?? [])
-                for draw in draws {
-                    context.insert(draw)
-                    draw.entry = entry
-                }
-            }
-        }
-        // Orphan rounds no longer used by any line are dropped.
-        for draws in orphans.values { for d in draws where d.entry == nil { context.delete(d) } }
+        // From here on everything is applied together: any failure undoes all of it.
         do {
+            if trip.modelContext == nil { context.insert(trip) }
+            // Detach the orphan draws so deleting the old entries doesn't delete them.
+            for draws in orphans.values { for d in draws { d.entry = nil } }
+            trip.entries = []
+            for entry in oldEntries { context.delete(entry) }
+
+            var oldestFirst: [(entry: RangeTripEntry, line: TripLine)] = []
+            for line in lines {
+                let entry = RangeTripEntry()
+                entry.firearm = line.firearm
+                entry.caliber = line.caliber
+                entry.rounds = line.rounds
+                context.insert(entry)
+                entry.trip = trip
+                if let lot = line.lot {
+                    for draw in try Inventory.draw(line.rounds, caliberName: lot.product, from: [lot]) {
+                        context.insert(draw)
+                        draw.entry = entry
+                    }
+                } else {
+                    oldestFirst.append((entry, line))
+                }
+            }
+            for (entry, line) in oldestFirst {
+                var remaining = line.rounds
+                // Reuse rounds from deleted purchases first, at their recorded cost.
+                while remaining > 0, var pool = orphans[line.caliber.id], !pool.isEmpty {
+                    let d = pool.removeFirst()
+                    if d.rounds > remaining {
+                        d.rounds = remaining
+                    }
+                    remaining -= d.rounds
+                    d.entry = entry
+                    orphans[line.caliber.id] = pool
+                }
+                if remaining > 0 {
+                    let draws = try Inventory.draw(remaining, caliberName: line.caliber.name, from: line.caliber.lots ?? [])
+                    for draw in draws {
+                        context.insert(draw)
+                        draw.entry = entry
+                    }
+                }
+            }
+            // Orphan rounds no longer used by any line are dropped.
+            for draws in orphans.values { for d in draws where d.entry == nil { context.delete(d) } }
             try context.save()
         } catch {
             context.rollback() // never leave a half-applied trip behind

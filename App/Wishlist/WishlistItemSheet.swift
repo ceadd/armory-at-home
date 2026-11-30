@@ -60,7 +60,7 @@ struct WishlistItemSheet: View {
     }
 
     private func save() {
-        guard let q = quantity, let price = MoneyParser.parse(cost.priceText, locale: .current) else { return }
+        guard let q = quantity, let price = cost.shelfPrice(home: home, presets: presets) else { return }
         let w = existing ?? WishlistItem()
         w.name = name.trimmingCharacters(in: .whitespaces)
         w.kind = kind

@@ -412,9 +412,9 @@ struct PurchaseSheet: View {
         w.kind = kind == .ammo ? .ammo : .gear
         w.name = kind == .ammo ? [selectedCaliber?.name, product.isEmpty ? nil : product].compactMap { $0 }.joined(separator: " · ") : gearName
         let qty = kind == .ammo ? (boxes ?? 1) : 1
-        if let price = MoneyParser.parse(cost.priceText, locale: .current) { w.price = WishlistMath.eachPrice(order: price, quantity: qty) }
+        if let price = cost.shelfPrice(home: home, presets: presets) { w.price = WishlistMath.eachPrice(order: price, quantity: qty) }
         w.currency = cost.currency
-        w.exchangeRate = MoneyParser.parse(cost.rateText, locale: .current) ?? 1
+        w.exchangeRate = cost.currency.uppercased() == home.uppercased() ? 1 : (MoneyParser.parse(cost.rateText, locale: .current) ?? 1)
         w.taxPresetID = cost.taxPresetID
         w.quantity = qty
         w.notes = notes

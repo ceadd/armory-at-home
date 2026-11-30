@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Fix: wishlist prices with tax included.** Ticking "The price I typed already includes tax" on a wishlist item, or saving a purchase to the wishlist that way, added the tax a second time. The before-tax price is now worked out first.
+- **Fix: a possible crash deleting a custom tax preset** (or restoring a backup with Settings open).
+- **Fix: range trips never half-save.** If saving a trip fails partway, every change is undone. A failed delete now tells you instead of failing silently.
+- The caliber delete dialogs close properly, and a caliber's purchase list no longer says ammo is used oldest first (you pick the ammo on each trip).
+
 ## 1.0.9
 
 - **Fix: crash on huge numbers.** Typing a very large count (boxes, rounds, quantity) could crash the app. Counts now top out at 10,000,000.

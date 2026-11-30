@@ -31,6 +31,13 @@ struct CostEntry: Equatable {
                          taxPresetID: match)
     }
 
+    /// The before-tax price in the entry's own currency (what a wishlist stores).
+    /// When the typed price already includes tax, the tax is worked out backwards first.
+    func shelfPrice(home: String, presets: [TaxPreset]) -> Decimal? {
+        guard taxIncluded else { return MoneyParser.parse(priceText.trimmingCharacters(in: .whitespaces), locale: .current) }
+        return evaluate(home: home, presets: presets).breakdown?.shelfPrice
+    }
+
     func evaluate(home: String, presets: [TaxPreset], required: Bool = false) -> Result {
         let trimmed = priceText.trimmingCharacters(in: .whitespaces)
         if trimmed.isEmpty {

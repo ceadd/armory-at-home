@@ -50,7 +50,7 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
-        .confirmationDialog("Delete \(caliberToDelete?.name ?? "caliber")?", isPresented: .constant(caliberToDelete != nil), presenting: caliberToDelete) { caliber in
+        .confirmationDialog("Delete \(caliberToDelete?.name ?? "caliber")?", isPresented: Binding(get: { caliberToDelete != nil }, set: { if !$0 { caliberToDelete = nil } }), presenting: caliberToDelete) { caliber in
             Button("Delete", role: .destructive) {
                 if state.selection == .caliber(caliber.id) { state.selection = .ammunition }
                 context.delete(caliber)
@@ -59,7 +59,7 @@ struct SidebarView: View {
             }
             Button("Cancel", role: .cancel) { caliberToDelete = nil }
         }
-        .alert("Can't delete this caliber", isPresented: .constant(blockedMessage != nil)) {
+        .alert("Can't delete this caliber", isPresented: Binding(get: { blockedMessage != nil }, set: { if !$0 { blockedMessage = nil } })) {
             Button("OK") { blockedMessage = nil }
         } message: {
             Text(blockedMessage ?? "")

@@ -45,7 +45,7 @@ struct CaliberDetailView: View {
                     StockBar(fraction: min(Double(rounds) / Double(c.targetRounds), 1), color: rounds < c.targetRounds ? .orange : CaliberPalette.color(c.colorIndex), height: 10)
                         .accessibilityLabel("\(rounds) of \(c.targetRounds) rounds")
                 }
-                Card(title: "Purchases (used oldest first)") {
+                Card(title: "Purchases (oldest first)") {
                     if lots.isEmpty { Text("No ammo logged for \(c.name) yet.").foregroundStyle(.secondary) }
                     ForEach(lots) { lot in
                         Button { state.show(lot: lot.id) } label: {

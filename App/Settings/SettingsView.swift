@@ -175,7 +175,8 @@ private struct PresetForm: View {
 
     /// Saves only when every row is valid, so a half-typed rate never drops a tax.
     private func commit() {
-        guard rows.allSatisfy(\.isValid) else { return }
+        // The preset may have just been deleted (minus button, or a restore while Settings is open).
+        guard preset.modelContext != nil, !preset.isDeleted, rows.allSatisfy(\.isValid) else { return }
         preset.components = rows.map { r in
             TaxComponent(label: r.label.isEmpty ? "Tax" : r.label, rate: (MoneyParser.parse(r.rate, locale: .current) ?? 0) / 100)
         }
