@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.9
 
 - **Fix: crash on huge numbers.** Typing a very large count (boxes, rounds, quantity) could crash the app. Counts now top out at 10,000,000.
 - **Fix: magazines "came with the firearm".** Turning it on and then changing the category away from Magazines hid the price and saved the item with no cost.
