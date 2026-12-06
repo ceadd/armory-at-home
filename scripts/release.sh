@@ -20,10 +20,19 @@ xcodegen generate --quiet
 # Test and build
 swift test --package-path Packages/ArmoryKit
 rm -rf build/Build/Products/Release
+# Keep this Mac's folder paths out of the app: map them to "." and strip debug symbols.
+ROOT="$(pwd -P)"
 xcodebuild -project ArmoryAtHome.xcodeproj -scheme ArmoryAtHome -configuration Release \
-  -destination 'platform=macOS,arch=arm64' -derivedDataPath build build -quiet
+  -destination 'platform=macOS,arch=arm64' -derivedDataPath build build -quiet \
+  OTHER_SWIFT_FLAGS="\$(inherited) -file-prefix-map $ROOT=." \
+  DEPLOYMENT_POSTPROCESSING=YES STRIP_INSTALLED_PRODUCT=YES STRIP_STYLE=non-global COPY_PHASE_STRIP=YES
 APP="build/Build/Products/Release/Armory At Home.app"
 codesign --verify --deep "$APP"
+# Refuse to ship a build that still names a folder on this Mac.
+if LC_ALL=C grep -qa "$HOME" "$APP/Contents/MacOS/Armory At Home"; then
+  echo "The app still contains a path from this Mac. Not releasing." >&2
+  exit 1
+fi
 
 # DMG with an Applications shortcut
 mkdir -p dist

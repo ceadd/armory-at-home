@@ -76,8 +76,8 @@ private func tmp() -> URL {
 
 @Test func installScriptQuotesTrickyPaths() {
     let script = UpdateInstaller.installScript(newApp: URL(fileURLWithPath: "/tmp/a'b/New.app"),
-                                               target: URL(fileURLWithPath: "/Users/x/Chad's Apps/Armory At Home.app"), pid: 1, jobLabel: "x")
-    #expect(script.contains(#"'/Users/x/Chad'\''s Apps/Armory At Home.app'"#))
+                                               target: URL(fileURLWithPath: "/Users/x/Someone's Apps/Armory At Home.app"), pid: 1, jobLabel: "x")
+    #expect(script.contains(#"'/Users/x/Someone'\''s Apps/Armory At Home.app'"#))
     #expect(!script.contains("$(") || script.contains("dirname"))
 }
 
