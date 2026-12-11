@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.11
+
+- **Cost per round now shows a tenth of a cent** ($0.138 instead of $0.14) everywhere, so rounds × price lines up with the totals. The totals were always worked out from the exact price and haven't changed.
+- Ammo list prices have a little more room, and caliber headings no longer cut off in a narrow window.
+
 ## 1.0.10
 
 - **Fix: wishlist prices with tax included.** Ticking "The price I typed already includes tax" on a wishlist item, or saving a purchase to the wishlist that way, added the tax a second time. The before-tax price is now worked out first.

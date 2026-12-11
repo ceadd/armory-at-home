@@ -117,6 +117,7 @@ struct AmmoListView: View {
             Spacer()
             Text("\(Formatters.rounds(rounds)) rds · \(Formatters.money(value, currency: currency))\(rounds > 0 ? " · avg \(Formatters.perRound(value / Decimal(rounds), currency: currency))" : "")")
                 .font(.callout).monospacedDigit().foregroundStyle(.secondary)
+                .lineLimit(1).minimumScaleFactor(0.8)
         }
         .padding(.vertical, 4)
     }
@@ -139,7 +140,7 @@ struct AmmoListView: View {
                 Text(Formatters.perRound(lot.costPerRound, currency: currency)).monospacedDigit()
                 Text("per rd").font(.caption).foregroundStyle(.secondary)
             }
-            .frame(width: 54, alignment: .trailing)
+            .frame(width: 64, alignment: .trailing)
             VStack(alignment: .trailing, spacing: 2) {
                 Text(Formatters.money(lot.remainingValue, currency: currency)).monospacedDigit()
                 Text("value left").font(.caption).foregroundStyle(.secondary)

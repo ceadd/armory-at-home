@@ -56,7 +56,7 @@ struct CaliberDetailView: View {
                                 }
                                 Spacer()
                                 Text("\(Formatters.rounds(lot.quantityRemaining)) / \(Formatters.rounds(lot.quantityPurchased))").monospacedDigit()
-                                Text(Formatters.perRound(lot.costPerRound, currency: currency)).monospacedDigit().foregroundStyle(.secondary).frame(width: 60, alignment: .trailing)
+                                Text(Formatters.perRound(lot.costPerRound, currency: currency)).monospacedDigit().foregroundStyle(.secondary).frame(width: 66, alignment: .trailing)
                             }
                             .contentShape(Rectangle())
                         }
