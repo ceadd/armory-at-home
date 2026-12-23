@@ -238,7 +238,7 @@ private func footprint() -> Int {
     return kr == KERN_SUCCESS ? Int(info.phys_footprint) : 0
 }
 
-@Test func exportKeepsMemoryBounded() throws {
+@Test func exportKeepsMemoryBounded() async throws {
     let storeURL = tmpDir().appending(path: "big.store")
     do {
         let container = try ArmoryStore.makeContainer(url: storeURL)
@@ -255,7 +255,7 @@ private func footprint() -> Int {
     let container = try ArmoryStore.makeContainer(url: storeURL)
     let before = footprint()
     let file = tmpDir().appending(path: "big.armorybackup")
-    let m = try BackupExporter.export(container: container, appVersion: "1.0.0", to: file)
+    let m = try await BackupExporter.exportInBackground(container: container, appVersion: "1.0.0", to: file)
     let after = footprint()
     #expect(m.counts["attachments"] == 25)
     #expect(after - before < 150 * 1024 * 1024, "export kept \((after - before) / 1_048_576) MB after returning (300 MB of photos)")

@@ -11,22 +11,36 @@ enum LibraryLocation {
 
     private static let fingerprintKey = "legacyLibraryFingerprint"
     private static let switchKey = "switchToLegacyLibraryOnLaunch"
+    private static let startedNewKey = "startedNewLibrary"
+
+    /// Why switching to the old library didn't work on this launch (the current library was kept).
+    @MainActor private(set) static var switchFailure: String?
+
+    /// Sets an unopenable library aside so the next launch starts an empty one.
+    static func startNewLibrary() throws {
+        try LibraryMigration.moveAside(in: folder, stamp: stamp)
+        UserDefaults.standard.set(true, forKey: startedNewKey)
+    }
 
     /// First launch after leaving the sandbox: copy the library and settings over (originals are kept).
     /// Also performs a switch to the old library that the user asked for on the previous launch.
-    static func migrateFromSandboxIfNeeded() {
+    @MainActor static func migrateFromSandboxIfNeeded() {
         let defaults = UserDefaults.standard
         let legacy = LibraryMigration.legacyDirectory
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 
         if defaults.bool(forKey: switchKey) {
             defaults.removeObject(forKey: switchKey)
-            if (try? LibraryMigration.replaceWithLegacy(from: legacy, to: folder, asideName: "Set aside \(stamp) (before switching)")) != nil {
+            do {
+                try LibraryMigration.replaceWithLegacy(from: legacy, to: folder, asideName: "Set aside \(stamp) (before switching)")
                 rememberLegacyState()
+            } catch {
+                switchFailure = error.localizedDescription
             }
         }
 
-        let copied = (try? LibraryMigration.copyLegacyLibrary(from: legacy, to: folder)) ?? false
+        // After "Start a New Library" the folder is empty on purpose: don't bring the old library back.
+        let copied = defaults.bool(forKey: startedNewKey) ? false : (try? LibraryMigration.copyLegacyLibrary(from: legacy, to: folder)) ?? false
         if copied || defaults.string(forKey: fingerprintKey) == nil { rememberLegacyState() }
 
         guard !defaults.bool(forKey: "migratedSandboxSettings") else { return }

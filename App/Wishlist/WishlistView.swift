@@ -69,7 +69,7 @@ struct WishlistView: View {
                     if let id = ids.first, let w = items.first(where: { $0.id == id }) {
                         Button("Mark as Bought…") { markBought(w) }
                         Button("Edit…") { state.sheet = .wishlistItem(w.id) }
-                        if let url = URL(string: w.url), !w.url.isEmpty { Link("Open Link", destination: url) }
+                        if let url = WebLink.url(from: w.url) { Link("Open Link", destination: url) }
                         Divider()
                         Button("Delete…", role: .destructive) { pendingDelete = w }
                     }

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.12
+
+- **Fix: backing up over an existing file is safe on a nearly full drive.** The old backup stays until the new one is complete.
+- **Fix: restoring twice in a row keeps every safety copy.** The second used to replace the first.
+- **Fix: a purchase keeps the tax it was charged,** even after its tax preset is edited or deleted.
+- **Fix: correcting an ammo purchase's price or quantity updates the cost of past range trips** that used it. If you corrected one before this version, open it and press Save to update its trips.
+- **Fix: range trips can be edited after the ammo they used was deleted.** The recorded ammo and cost are kept.
+- **Fix: deleting a photo or document during a backup could crash the app.** So could typing an extremely long price.
+- **Fix: "Start a New Library" keeps the old library's photos and documents with it,** and if switching to an older copy fails, your current library is put back.
+- Backups tell you if a photo or document's file is missing, and older backups are then kept.
+- Problems with automatic backups now show on the Overview.
+- ⌘N and the other "new" shortcuts no longer replace a form you're filling in.
+- Wishlist links work without typing https://.
+
 ## 1.0.11
 
 - **Cost per round now shows a tenth of a cent** ($0.138 instead of $0.14) everywhere, so rounds × price lines up with the totals. The totals were always worked out from the exact price and haven't changed.

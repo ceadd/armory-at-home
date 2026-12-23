@@ -1,3 +1,4 @@
+import AppKit
 import ArmoryKit
 import SwiftData
 import SwiftUI
@@ -78,6 +79,12 @@ struct ArmoryAtHomeApp: App {
                 .task {
                     guard !LaunchOptions.current.demo, libraryError == nil else { return }
                     state.offerNewerLegacyLibrary = LibraryLocation.legacyChangedSinceMove
+                    if let reason = LibraryLocation.switchFailure {
+                        let alert = NSAlert()
+                        alert.messageText = "Couldn't switch to the older copy"
+                        alert.informativeText = "\(reason) Your current library is still here, unchanged."
+                        alert.runModal()
+                    }
                     autoBackup?.start()
                     updates.checkOnLaunch()
                 }

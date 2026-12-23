@@ -88,15 +88,16 @@ struct PurchaseSheet: View {
     private var caliberLocked: Bool { !(editingLot?.canChangeCaliber ?? true) }
 
     private var canSave: Bool {
+        let capacityOK = !isMagazine || capacityText.isEmpty || capacity != nil
         if includedWithFirearm {
-            return !gearName.trimmingCharacters(in: .whitespaces).isEmpty && gearFirearmID != nil && gearQuantity != nil
+            return capacityOK && !gearName.trimmingCharacters(in: .whitespaces).isEmpty && gearFirearmID != nil && gearQuantity != nil
         }
         guard costResult.isValid, costResult.breakdown != nil || (isEditing && cost == initialCost) else { return false }
         switch kind {
         case .ammo: return selectedCaliber != nil && quantity != nil && roundsLeft != nil
         case .gear:
             return !gearName.trimmingCharacters(in: .whitespaces).isEmpty && gearQuantity != nil
-                && (capacityText.isEmpty || capacity != nil)
+                && capacityOK
         case .firearm: return false
         }
     }
@@ -319,7 +320,13 @@ struct PurchaseSheet: View {
                 if let c = p.currency { cost.currency = c }
                 if let r = p.exchangeRate, cost.currency != home { cost.rateText = Formatters.plainNumber(r) }
                 if let t = p.taxPresetID { cost.taxPresetID = t }
-                if let comps = p.taxComponents { cost.taxPresetID = presets.first { $0.components == comps }?.id }
+                if let comps = p.taxComponents {
+                    if comps.isEmpty {
+                        cost.taxPresetID = nil
+                    } else if let match = presets.first(where: { $0.components == comps }) {
+                        cost.taxPresetID = match.id
+                    } // Taxes that changed since: a new purchase uses the default tax.
+                }
                 if !p.bulletWeight.isEmpty { bulletWeight = p.bulletWeight }
                 if let t = p.ammoType { ammoType = t }
                 if let b = p.boxes { boxesText = "\(b)" }
@@ -371,6 +378,7 @@ struct PurchaseSheet: View {
             lot.store = store
             lot.notes = notes
             if let breakdown { lot.cost = breakdown }
+            if isEditing { lot.updateTripCosts() }
             for a in pending { context.insert(a); a.lot = lot }
             if !isEditing {
                 if partlyUsed, let left = roundsLeft {

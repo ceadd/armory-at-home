@@ -100,8 +100,7 @@ import SwiftData
         #if DEBUG
         if url.isFileURL { return true }
         #endif
-        let host = url.host ?? ""
-        return url.scheme == "https" && (host.hasSuffix("github.com") || host.hasSuffix("githubusercontent.com"))
+        return UpdateInstaller.isTrustedDownload(url)
     }
 
     /// Runs a tool and returns its exit status (off the main thread).

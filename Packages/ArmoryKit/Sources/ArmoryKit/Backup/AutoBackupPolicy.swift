@@ -41,6 +41,23 @@ public enum AutoBackupPolicy {
         return doomed
     }
 
+    /// A name for a safety copy that never matches an existing one, so a second restore can't replace the first copy.
+    /// Later copies always sort after earlier ones (pruning relies on it).
+    public static func newSafetyBackupURL(in directory: URL, date: Date) -> URL {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = .current
+        f.dateFormat = "yyyy-MM-dd HHmmss"
+        let base = "Before restore \(prefix)\(f.string(from: date))"
+        var url = directory.appending(path: "\(base).\(BackupService.fileExtension)")
+        var n = 2
+        while FileManager.default.fileExists(atPath: url.path) {
+            url = directory.appending(path: "\(base)_\(n).\(BackupService.fileExtension)")
+            n += 1
+        }
+        return url
+    }
+
     /// Keeps the newest `keep` safety copies made before restores.
     @discardableResult
     public static func pruneSafetyBackups(directory: URL, keep: Int) throws -> [URL] {

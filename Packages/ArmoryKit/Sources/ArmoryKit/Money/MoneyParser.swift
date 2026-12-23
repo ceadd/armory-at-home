@@ -1,9 +1,12 @@
 import Foundation
 
 public enum MoneyParser {
+    /// Anything above this is refused, so later sums and percentages can never overflow.
+    public static let limit: Decimal = 1_000_000_000
+
     /// Parses what someone typed or pasted into a price or rate field
     /// ("$79.96", "79,96", "1,234.50", "1 234,50", "US$ 1,299.99").
-    /// Returns nil for empty, negative or ambiguous-looking input. Never goes through Double.
+    /// Returns nil for empty, negative, above `limit` or ambiguous-looking input. Never goes through Double.
     public static func parse(_ text: String, locale: Locale) -> Decimal? {
         var s = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !s.isEmpty else { return nil }
@@ -57,7 +60,7 @@ public enum MoneyParser {
         if normalized.hasPrefix(".") { normalized = "0" + normalized }
         if normalized.hasSuffix(".") { normalized.removeLast() }
         guard !normalized.isEmpty, normalized.filter({ $0 == "." }).count <= 1,
-              let value = Decimal(string: normalized, locale: Locale(identifier: "en_US_POSIX")), value >= 0 else { return nil }
+              let value = Decimal(string: normalized, locale: Locale(identifier: "en_US_POSIX")), value >= 0, value <= limit else { return nil }
         return value
     }
 

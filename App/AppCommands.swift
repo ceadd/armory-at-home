@@ -1,3 +1,4 @@
+import AppKit
 import ArmoryKit
 import SwiftData
 import SwiftUI
@@ -9,6 +10,11 @@ struct AppCommands: Commands {
     let libraryOpen: Bool
     @Environment(\.openWindow) private var openWindow
 
+    /// Opening another form would replace the one being filled in, so these wait until it's closed.
+    @MainActor private func unlessFormOpen(_ action: @MainActor () -> Void) {
+        if state.sheet == nil { action() } else { NSSound.beep() }
+    }
+
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button("About Armory At Home") { openWindow(id: "about") }
@@ -19,15 +25,15 @@ struct AppCommands: Commands {
             Button("Back Up…") { BackupController.backUp(context: container.mainContext) }
                 .keyboardShortcut("b", modifiers: [.command, .shift])
                 .disabled(!libraryOpen)
-            Button("Restore from Backup…") { BackupController.restore(context: container.mainContext, state: state) }
+            Button("Restore from Backup…") { unlessFormOpen { BackupController.restore(context: container.mainContext, state: state) } }
                 .disabled(!libraryOpen)
         }
         CommandGroup(replacing: .newItem) {
-            Button("New…") { state.addForCurrentSection() }
+            Button("New…") { unlessFormOpen { state.addForCurrentSection() } }
                 .keyboardShortcut("n")
-            Button("Log Range Trip…") { state.sheet = .rangeTrip(nil) }
+            Button("Log Range Trip…") { unlessFormOpen { state.sheet = .rangeTrip(nil) } }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
-            Button("Log Purchase…") { state.sheet = .purchase(.ammo, nil) }
+            Button("Log Purchase…") { unlessFormOpen { state.sheet = .purchase(.ammo, nil) } }
                 .keyboardShortcut("p", modifiers: [.command, .shift])
         }
         CommandGroup(after: .textEditing) {

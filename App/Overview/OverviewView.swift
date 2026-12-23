@@ -11,6 +11,8 @@ struct OverviewView: View {
     @Query private var adjustments: [StockAdjustment]
     @Query private var gear: [GearItem]
     @AppStorage(SettingsKeys.homeCurrency) private var currency = SettingsDefaults.homeCurrency
+    @AppStorage(SettingsKeys.autoBackupEnabled) private var autoBackupOn = false
+    @AppStorage(AutoBackupController.lastErrorKey) private var backupError = ""
     /// Width available to the page, so it can rearrange instead of spilling off the window.
     @State private var pageWidth: CGFloat = 1000
 
@@ -21,6 +23,7 @@ struct OverviewView: View {
             let stats = OverviewStats.compute(firearms: firearms, calibers: calibers, gear: gear, now: .now)
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
+                    if autoBackupOn && !backupError.isEmpty && !LaunchOptions.current.demo { backupWarning }
                     statRow(stats)
                     if pageWidth >= 960 {
                         HStack(alignment: .top, spacing: 16) {
@@ -45,6 +48,20 @@ struct OverviewView: View {
             .background(Color(nsColor: .windowBackgroundColor))
             .navigationTitle("Overview")
         }
+    }
+
+    private var backupWarning: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Automatic backups need attention").fontWeight(.semibold)
+                Text(backupError).font(.callout).foregroundStyle(.secondary)
+            }
+            Spacer()
+            SettingsLink { Text("Open Settings…") }
+        }
+        .padding(14)
+        .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
     }
 
     private func stockCard(_ stats: OverviewStats) -> some View {

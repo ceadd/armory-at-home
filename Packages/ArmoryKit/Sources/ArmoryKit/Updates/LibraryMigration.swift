@@ -3,6 +3,8 @@ import Foundation
 /// Copies the library out of the old App Sandbox container (versions up to 1.0.3).
 public enum LibraryMigration {
     public static let storeName = "ArmoryAtHome.store"
+    /// Where SwiftData keeps large photos and documents.
+    static let supportName = ".ArmoryAtHome_SUPPORT"
 
     /// The folder versions up to 1.0.3 kept their library in.
     public static var legacyDirectory: URL {
@@ -22,7 +24,7 @@ public enum LibraryMigration {
 
         var copies: [(URL, URL)] = []
         for name in try fm.contentsOfDirectory(atPath: legacy.path)
-        where name.hasPrefix(storeName) || name == ".ArmoryAtHome_SUPPORT" {
+        where name.hasPrefix(storeName) || name == supportName {
             copies.append((legacy.appending(path: name), destination.appending(path: name)))
         }
         let legacyAppFolder = legacy.appending(path: "Armory At Home")
@@ -62,18 +64,53 @@ public enum LibraryMigration {
 
     /// Makes the old library the current one: the current files move into `destination/asideName`
     /// (kept, not deleted) and the old library is copied in. Returns the set-aside folder.
+    /// If anything fails, the current library is put back where it was and the error is thrown.
     @discardableResult
     public static func replaceWithLegacy(from legacy: URL, to destination: URL, asideName: String) throws -> URL {
         let fm = FileManager.default
+        guard fm.fileExists(atPath: legacy.appending(path: storeName).path) else { throw CocoaError(.fileNoSuchFile) }
         let aside = destination.appending(path: asideName)
         try fm.createDirectory(at: aside, withIntermediateDirectories: true)
-        for name in try fm.contentsOfDirectory(atPath: destination.path)
-        where name.hasPrefix(storeName) || name == ".ArmoryAtHome_SUPPORT" {
-            try fm.moveItem(at: destination.appending(path: name), to: aside.appending(path: name))
-        }
-        guard try copyLegacyLibrary(from: legacy, to: destination) else {
-            throw CocoaError(.fileNoSuchFile)
+        var moved: [String] = []
+        do {
+            for name in try fm.contentsOfDirectory(atPath: destination.path)
+            where name.hasPrefix(storeName) || name == supportName {
+                try fm.moveItem(at: destination.appending(path: name), to: aside.appending(path: name))
+                moved.append(name)
+            }
+            guard try copyLegacyLibrary(from: legacy, to: destination) else { throw CocoaError(.fileNoSuchFile) }
+        } catch {
+            for name in moved.reversed() {
+                try? fm.moveItem(at: aside.appending(path: name), to: destination.appending(path: name))
+            }
+            if (try? fm.contentsOfDirectory(atPath: aside.path))?.isEmpty == true { try? fm.removeItem(at: aside) }
+            throw error
         }
         return aside
+    }
+
+    /// Renames a library that can't be opened, together with its photos and documents, so a new one can start.
+    /// The renamed library still opens with all its files. If a rename fails, the others are undone.
+    /// Returns the renamed store.
+    @discardableResult
+    public static func moveAside(in folder: URL, stamp: String) throws -> URL {
+        let fm = FileManager.default
+        let newBase = "ArmoryAtHome (unopened \(stamp))"
+        var names = ["", "-shm", "-wal"].map { (storeName + $0, "\(newBase).store\($0)") }
+        // SwiftData finds large files in a hidden folder named after the store.
+        names.append((supportName, ".\(newBase)_SUPPORT"))
+        var done: [(URL, URL)] = []
+        do {
+            for (old, new) in names {
+                let from = folder.appending(path: old), to = folder.appending(path: new)
+                guard fm.fileExists(atPath: from.path) else { continue }
+                try fm.moveItem(at: from, to: to)
+                done.append((from, to))
+            }
+        } catch {
+            for (from, to) in done.reversed() { try? fm.moveItem(at: to, to: from) }
+            throw error
+        }
+        return folder.appending(path: "\(newBase).store")
     }
 }

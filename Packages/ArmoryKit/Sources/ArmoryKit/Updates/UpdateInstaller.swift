@@ -14,6 +14,12 @@ public enum UpdateInstaller {
         return FileManager.default.isWritableFile(atPath: parent) && FileManager.default.isWritableFile(atPath: path)
     }
 
+    /// Updates are only downloaded over https from GitHub itself (not from look-alike names such as "evilgithub.com").
+    public static func isTrustedDownload(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "https", let host = url.host?.lowercased() else { return false }
+        return ["github.com", "githubusercontent.com"].contains { host == $0 || host.hasSuffix("." + $0) }
+    }
+
     /// Makes sure a downloaded app is Armory At Home and newer than what's running.
     public static func checkBundle(_ bundle: URL, expectedID: String, newerThan current: SemanticVersion) throws {
         guard let data = try? Data(contentsOf: bundle.appending(path: "Contents/Info.plist")),

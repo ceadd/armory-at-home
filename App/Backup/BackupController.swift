@@ -30,8 +30,12 @@ enum AppInfo {
         Task {
             do {
                 let m = try await Task.detached(priority: .userInitiated) {
-                    try BackupExporter.export(container: container, appVersion: version, to: url)
+                    try await BackupExporter.exportInBackground(container: container, appVersion: version, to: url)
                 }.value
+                if let missing = missingFilesMessage(m) {
+                    alert("Backup saved, but it's incomplete", "\(missing) Everything else was saved. Keep any older backups: they may still have it.", style: .warning)
+                    return
+                }
                 alert("Backup saved", "\(summary(m))\n\nKeep it somewhere safe, like an external drive.", style: .informational)
             } catch {
                 alert("Couldn't back up", "\(error.localizedDescription) Any earlier file with that name was left as it was.", style: .warning)
@@ -81,6 +85,14 @@ enum AppInfo {
         } catch {
             alert("Couldn't restore", "\(error.localizedDescription) Nothing in your library was changed.", style: .warning)
         }
+    }
+
+    /// Names photos and documents the backup couldn't include, or nil when it's complete.
+    static func missingFilesMessage(_ m: BackupManifest) -> String? {
+        guard let files = m.missingFiles, !files.isEmpty else { return nil }
+        let names = files.prefix(3).map { "“\($0.isEmpty ? "Untitled" : $0)”" }.joined(separator: ", ")
+        let more = files.count > 3 ? " and \(files.count - 3) more" : ""
+        return "\(files.count) photo\(files.count == 1 ? "" : "s") or document\(files.count == 1 ? "" : "s") couldn't be found on this Mac: \(names)\(more)."
     }
 
     static func summary(_ m: BackupManifest) -> String {

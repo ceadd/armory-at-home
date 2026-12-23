@@ -35,7 +35,7 @@ import SwiftData
     /// Backs up into the chosen folder now (off the main thread). Returns an error message, or nil on success.
     @discardableResult
     func runNow() async -> String? {
-        guard !Self.running else { return nil }   // one backup at a time
+        guard !Self.running else { return "A backup is already running." }
         Self.running = true
         defer { Self.running = false }
         let d = UserDefaults.standard
@@ -52,12 +52,19 @@ import SwiftData
         let keep = d.object(forKey: SettingsKeys.autoBackupKeep) as? Int ?? 10
         do {
             let file = folder.appending(path: AutoBackupPolicy.fileName(for: .now))
-            try await Task.detached(priority: .utility) {
-                // Prune only after the new backup was written and verified.
-                try BackupExporter.export(container: container, appVersion: version, to: file)
-                try AutoBackupPolicy.prune(directory: folder, keep: max(keep, 1))
+            let manifest = try await Task.detached(priority: .utility) {
+                let manifest = try await BackupExporter.exportInBackground(container: container, appVersion: version, to: file)
+                // Prune only after the new backup was written and verified, and only when it's complete:
+                // an older backup may hold the only copy of a missing photo.
+                if manifest.missingFiles == nil { try AutoBackupPolicy.prune(directory: folder, keep: max(keep, 1)) }
+                return manifest
             }.value
             d.set(Date.now.timeIntervalSince1970, forKey: SettingsKeys.lastAutoBackup)
+            if let missing = BackupController.missingFilesMessage(manifest) {
+                let msg = "\(missing) Older backups are being kept in case they have it."
+                d.set(msg, forKey: Self.lastErrorKey)
+                return msg
+            }
             d.removeObject(forKey: Self.lastErrorKey)
             return nil
         } catch {

@@ -6,12 +6,15 @@ public struct BackupManifest: Codable, Equatable, Sendable {
     public var appVersion: String
     public var createdAt: Date
     public var counts: [String: Int]
+    /// Names of photos and documents whose file couldn't be found, so only their name was saved. Added in 1.0.12.
+    public var missingFiles: [String]?
 
-    public init(formatVersion: Int, appVersion: String, createdAt: Date, counts: [String: Int]) {
+    public init(formatVersion: Int, appVersion: String, createdAt: Date, counts: [String: Int], missingFiles: [String]? = nil) {
         self.formatVersion = formatVersion
         self.appVersion = appVersion
         self.createdAt = createdAt
         self.counts = counts
+        self.missingFiles = missingFiles
     }
 }
 
@@ -27,8 +30,8 @@ public enum BackupError: Error, Equatable {
 
     // MARK: Export
 
-    /// Saves pending changes, then exports. For large libraries prefer calling
-    /// `BackupExporter.export(container:)` off the main thread.
+    /// Saves pending changes, then exports. For large libraries prefer
+    /// `BackupExporter.exportInBackground`, which doesn't block the app.
     @discardableResult
     public static func export(from context: ModelContext, appVersion: String, to file: URL) throws -> BackupManifest {
         if context.hasChanges { try context.save() }
@@ -62,7 +65,7 @@ public enum BackupError: Error, Equatable {
         try validate(payload, in: work)
 
         try FileManager.default.createDirectory(at: safetyBackupDirectory, withIntermediateDirectories: true)
-        let safety = safetyBackupDirectory.appending(path: "Before restore \(AutoBackupPolicy.fileName(for: .now))")
+        let safety = AutoBackupPolicy.newSafetyBackupURL(in: safetyBackupDirectory, date: .now)
         try export(from: context, appVersion: appVersion, to: safety)
 
         do {

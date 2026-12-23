@@ -20,6 +20,8 @@ struct RangeTripSheet: View {
         var caliberID: UUID?
         var lotID: UUID?
         var roundsText = "50"
+        /// The saved row this came from, when its ammo can't be picked again (its purchase was deleted, or it used several).
+        var recordedID: UUID?
         var rounds: Int? { CountParser.parse(roundsText) }
     }
 
@@ -39,16 +41,30 @@ struct RangeTripSheet: View {
 
     // MARK: Stock maths (this trip's own rounds count as available again when editing)
 
+    /// The saved row a line keeps as recorded: nothing about its ammo, caliber or rounds was changed.
+    private func kept(_ line: Line) -> RangeTripEntry? {
+        guard line.lotID == nil, let e = recorded(line), line.rounds == e.rounds, line.caliberID == e.caliber?.id else { return nil }
+        return e
+    }
+    private func recorded(_ line: Line) -> RangeTripEntry? {
+        guard let id = line.recordedID else { return nil }
+        return (existing?.entries ?? []).first { $0.id == id }
+    }
+    /// Rounds that go back into stock when this trip is saved again (kept rows stay used).
+    private var releasedDraws: [LotDraw] {
+        let keptIDs = Set(lines.compactMap { kept($0)?.id })
+        return (existing?.entries ?? []).filter { !keptIDs.contains($0.id) }.flatMap { $0.draws ?? [] }
+    }
     private func ownRounds(in lot: AmmoLot) -> Int {
-        (existing?.entries ?? []).flatMap { $0.draws ?? [] }.filter { $0.lot?.id == lot.id }.reduce(0) { $0 + $1.rounds }
+        releasedDraws.filter { $0.lot?.id == lot.id }.reduce(0) { $0 + $1.rounds }
     }
     private func available(_ lot: AmmoLot) -> Int { lot.quantityRemaining + ownRounds(in: lot) }
     private func available(_ c: Caliber) -> Int {
-        let mine = (existing?.entries ?? []).filter { $0.caliber?.id == c.id }.reduce(0) { $0 + $1.rounds }
+        let mine = releasedDraws.filter { $0.lot?.caliber?.id == c.id }.reduce(0) { $0 + $1.rounds }
         return c.roundsOnHand + mine
     }
     private func requested(_ lot: AmmoLot) -> Int { lines.filter { $0.lotID == lot.id }.reduce(0) { $0 + ($1.rounds ?? 0) } }
-    private func requested(_ c: Caliber) -> Int { lines.filter { $0.caliberID == c.id }.reduce(0) { $0 + ($1.rounds ?? 0) } }
+    private func requested(_ c: Caliber) -> Int { lines.filter { $0.caliberID == c.id && kept($0) == nil }.reduce(0) { $0 + ($1.rounds ?? 0) } }
 
     /// Boxes of a caliber that can be picked: anything with rounds left, plus boxes this trip already used.
     private func choices(for caliberID: UUID?) -> [AmmoLot] {
@@ -62,6 +78,7 @@ struct RangeTripSheet: View {
     }
 
     private func cost(_ line: Line) -> Decimal {
+        if let e = kept(line) { return e.ammoCost }
         guard let lot = allLots.first(where: { $0.id == line.lotID }), let r = line.rounds, r > 0 else { return 0 }
         return (Decimal(r) * lot.costPerRound).roundedToCents()
     }
@@ -70,7 +87,7 @@ struct RangeTripSheet: View {
         var out: [String] = []
         if lines.isEmpty { out.append("Add at least one firearm or caliber.") }
         if lines.contains(where: { $0.caliberID == nil }) { out.append("Pick a caliber for each row.") }
-        if lines.contains(where: { $0.caliberID != nil && $0.lotID == nil }) { out.append("Pick which ammo you used for each row.") }
+        if lines.contains(where: { $0.caliberID != nil && $0.lotID == nil && kept($0) == nil }) { out.append("Pick which ammo you used for each row.") }
         if lines.contains(where: { ($0.rounds ?? 0) <= 0 }) { out.append("Rounds must be a whole number above 0.") }
         for lot in allLots where requested(lot) > available(lot) {
             out.append("Only \(Formatters.rounds(available(lot))) rounds left in \(lot.product.isEmpty ? "that box" : lot.product).")
@@ -193,14 +210,22 @@ struct RangeTripSheet: View {
                     .accessibilityLabel("Remove this row")
             }
             if l.caliberID != nil {
-                if lotOptions.isEmpty {
+                if let e = recorded(l), lotOptions.isEmpty {
+                    LabeledContent("Ammo used", value: kept(l) != nil ? "As recorded" : "None left of this caliber")
+                    if kept(l) == nil { recordedHint(e) }
+                } else if lotOptions.isEmpty {
                     Text("No ammo of this caliber is logged. Log a purchase first.").font(.caption).foregroundStyle(.red)
                 } else {
                     Picker("Ammo used", selection: line.lotID) {
-                        Text("Choose which ammo…").tag(UUID?.none)
+                        Text(kept(l) != nil ? "As recorded" : "Choose which ammo…").tag(UUID?.none)
                         ForEach(lotOptions) { Text(lotLabel($0)).tag(Optional($0.id)) }
                     }
+                    if let e = recorded(l), l.lotID == nil, kept(l) == nil { recordedHint(e) }
                 }
+            }
+            if let e = kept(l) {
+                Text("\((e.draws ?? []).contains { $0.lot == nil } ? "That purchase was deleted" : "Used more than one purchase") · keeps its cost of \(Formatters.money(e.ammoCost, currency: currency))")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             if let lot {
                 let left = available(lot) - requested(lot)
@@ -213,13 +238,19 @@ struct RangeTripSheet: View {
         .padding(.vertical, 4)
     }
 
+    private func recordedHint(_ e: RangeTripEntry) -> some View {
+        Text("To keep the ammo recorded for this row, set it back to \(Formatters.rounds(e.rounds)) rounds of \(e.caliber?.name ?? "its caliber").")
+            .font(.caption).foregroundStyle(.secondary)
+    }
+
     private func load() {
         guard !loaded else { return }
         loaded = true
         if let t = existing {
             date = t.date; location = t.location; notes = t.notes
             lines = (t.entries ?? []).sorted { $0.createdAt < $1.createdAt }.map {
-                Line(firearmID: $0.firearm?.id, caliberID: $0.caliber?.id, lotID: $0.chosenLot?.id, roundsText: "\($0.rounds)")
+                Line(firearmID: $0.firearm?.id, caliberID: $0.caliber?.id, lotID: $0.chosenLot?.id, roundsText: "\($0.rounds)",
+                     recordedID: $0.chosenLot == nil ? $0.id : nil)
             }
         } else if !prefillLines.isEmpty {
             lines = prefillLines.compactMap { p in
@@ -237,7 +268,7 @@ struct RangeTripSheet: View {
         let trip = existing ?? RangeTrip()
         let tripLines: [TripLine] = lines.compactMap { l in
             guard let c = allCalibers.first(where: { $0.id == l.caliberID }), let r = l.rounds else { return nil }
-            return TripLine(firearm: firearms.first { $0.id == l.firearmID }, caliber: c, rounds: r, lot: allLots.first { $0.id == l.lotID })
+            return TripLine(firearm: firearms.first { $0.id == l.firearmID }, caliber: c, rounds: r, lot: allLots.first { $0.id == l.lotID }, keeping: kept(l))
         }
         do {
             try RangeTripEditor.save(trip, lines: tripLines, in: context)

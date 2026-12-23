@@ -74,6 +74,13 @@ import SwiftData
         try adjustRemaining(to: remaining, reason: Self.usedBeforeTrackingReason, date: purchaseDate, in: context)
     }
 
+    /// Makes range trips that used this ammo cost what it really cost, after its price or quantity was corrected.
+    public func updateTripCosts() {
+        guard cost != nil else { return }
+        let perRound = costPerRound
+        for draw in draws ?? [] where draw.costPerRoundAtTime != perRound { draw.costPerRoundAtTime = perRound }
+    }
+
     /// Changes the purchased quantity, keeping the rounds already used.
     public func setQuantityPurchased(_ newValue: Int) throws {
         let used = roundsUsed

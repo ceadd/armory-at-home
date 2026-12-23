@@ -4,23 +4,23 @@ import System
 
 /// Packs a directory into one LZFSE-compressed Apple Archive file, and back.
 enum BackupArchive {
-    /// Writes the archive to a temporary file, checks it with `verify`, and only then replaces `file`.
-    /// If anything fails, an existing file at `file` is left untouched.
+    /// Writes the archive to a temporary file, checks it with `verify`, copies it next to `file`, and only then
+    /// swaps it in with one rename. If anything fails (even a full drive), an existing file at `file` is untouched.
     static func writeAtomically(directory: URL, to file: URL, verify: (URL) throws -> Void) throws {
-        let temp = FileManager.default.temporaryDirectory.appending(path: "ArmoryBackup-\(UUID().uuidString).armorybackup")
-        defer { try? FileManager.default.removeItem(at: temp) }
-        try write(directory: directory, to: temp)
-        try verify(temp)
-        if FileManager.default.fileExists(atPath: file.path) {
-            do {
-                _ = try FileManager.default.replaceItemAt(file, withItemAt: temp)
-                return
-            } catch {
-                // Sandboxed save locations may not allow a replacement directory; fall back to remove + copy.
-                try FileManager.default.removeItem(at: file)
-            }
+        let fm = FileManager.default
+        let temp = fm.temporaryDirectory.appending(path: "ArmoryBackup-\(UUID().uuidString).armorybackup")
+        // Hidden, on the same drive as `file`, so the final step is a rename and never a copy.
+        let partial = file.deletingLastPathComponent().appending(path: ".ArmoryPartial-\(UUID().uuidString)")
+        defer {
+            try? fm.removeItem(at: temp)
+            try? fm.removeItem(at: partial)
         }
-        try FileManager.default.copyItem(at: temp, to: file)
+        try write(directory: directory, to: temp)
+        try fm.copyItem(at: temp, to: partial)
+        try verify(partial)
+        guard rename(partial.path, file.path) == 0 else {
+            throw CocoaError(.fileWriteUnknown, userInfo: [NSUnderlyingErrorKey: POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)])
+        }
     }
 
     static func write(directory: URL, to file: URL) throws {

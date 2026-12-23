@@ -38,12 +38,11 @@ struct PurchaseSummaryPanel: View {
                     Text("Cost per round").foregroundStyle(.secondary)
                     Text(Formatters.perRound(perRound, currency: currency)).font(.system(size: 26, weight: .semibold)).monospacedDigit()
                     if let avg = caliberAverage, avg > 0, let name = caliberName {
-                        let change = ((perRound - avg) / avg * 100)
-                        let pct = NSDecimalNumber(decimal: change).doubleValue
-                        if abs(pct) < 1 {
+                        let pct = PriceComparison.percentChange(from: avg, to: perRound)
+                        if pct == 0 {
                             Text("About the same as your \(name) average").font(.callout).foregroundStyle(.secondary)
                         } else {
-                            Text("\(Int(abs(pct).rounded()))% \(pct > 0 ? "more" : "less") than your \(name) average (\(Formatters.perRound(avg, currency: currency)))")
+                            Text("\(Formatters.rounds(Swift.abs(pct)))% \(pct > 0 ? "more" : "less") than your \(name) average (\(Formatters.perRound(avg, currency: currency)))")
                                 .font(.callout)
                                 .foregroundStyle(pct > 0 ? Color.orange : Color.green)
                         }

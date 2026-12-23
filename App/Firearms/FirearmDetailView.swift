@@ -340,6 +340,7 @@ struct FirearmPriceSheet: View {
     @Query(sort: \TaxPreset.sortOrder) private var presets: [TaxPreset]
     @AppStorage(SettingsKeys.homeCurrency) private var home = SettingsDefaults.homeCurrency
     @State private var cost = CostEntry()
+    @State private var initialCost = CostEntry()
     @State private var loaded = false
 
     var body: some View {
@@ -359,7 +360,7 @@ struct FirearmPriceSheet: View {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Save") {
-                    firearm.cost = result.breakdown
+                    if cost != initialCost { firearm.cost = result.breakdown }
                     context.saveOrAlert()
                     dismiss()
                 }
@@ -378,6 +379,7 @@ struct FirearmPriceSheet: View {
                 cost.taxIncluded = true
                 cost.priceText = Formatters.plainNumber(c.total)
             }
+            initialCost = cost
         }
     }
 }

@@ -2,70 +2,6 @@ import ArmoryKit
 import SwiftData
 import SwiftUI
 
-/// What the user typed for a price. Turns into a CostBreakdown with TaxCalculator.
-struct CostEntry: Equatable {
-    var priceText = ""
-    var currency = ""
-    var rateText = ""
-    var taxPresetID: UUID?
-    /// The price typed is the total actually paid, tax included.
-    var taxIncluded = false
-
-    struct Result {
-        var breakdown: CostBreakdown?
-        var priceError: String?
-        var rateError: String?
-        var isValid: Bool { priceError == nil && rateError == nil }
-    }
-
-    static func from(_ cost: CostBreakdown?, home: String, defaultRate: String, defaultPresetID: UUID?, presets: [TaxPreset]) -> CostEntry {
-        // A default that was deleted (or came from another Mac's backup) means no default.
-        let validDefault = presets.contains { $0.id == defaultPresetID && !$0.components.isEmpty } ? defaultPresetID : nil
-        guard let cost else {
-            return CostEntry(priceText: "", currency: home, rateText: defaultRate, taxPresetID: validDefault)
-        }
-        let components = cost.taxLines.map { TaxComponent(label: $0.label, rate: $0.rate) }
-        let match = components.isEmpty ? nil : presets.first { $0.components == components }?.id
-        return CostEntry(priceText: Formatters.plainNumber(cost.shelfPrice), currency: cost.currency,
-                         rateText: Formatters.plainNumber(cost.exchangeRate == 1 && cost.currency == home ? (Decimal(string: defaultRate) ?? 1) : cost.exchangeRate),
-                         taxPresetID: match)
-    }
-
-    /// The before-tax price in the entry's own currency (what a wishlist stores).
-    /// When the typed price already includes tax, the tax is worked out backwards first.
-    func shelfPrice(home: String, presets: [TaxPreset]) -> Decimal? {
-        guard taxIncluded else { return MoneyParser.parse(priceText.trimmingCharacters(in: .whitespaces), locale: .current) }
-        return evaluate(home: home, presets: presets).breakdown?.shelfPrice
-    }
-
-    func evaluate(home: String, presets: [TaxPreset], required: Bool = false) -> Result {
-        let trimmed = priceText.trimmingCharacters(in: .whitespaces)
-        if trimmed.isEmpty {
-            return Result(breakdown: nil, priceError: required ? "Enter a price." : nil)
-        }
-        guard let price = MoneyParser.parse(trimmed, locale: .current) else {
-            return Result(priceError: "Enter a price like 79.96.")
-        }
-        let isHome = currency.uppercased() == home.uppercased()
-        var rate: Decimal = 1
-        if !isHome {
-            guard let r = MoneyParser.parse(rateText, locale: .current), r > 0 else {
-                return Result(rateError: "Enter an exchange rate above 0.")
-            }
-            rate = r
-        }
-        let taxes = presets.first { $0.id == taxPresetID }?.components ?? []
-        do {
-            let b = taxIncluded
-                ? try TaxCalculator.breakdown(totalPaid: price, currency: currency, homeCurrency: home, exchangeRate: rate, taxes: taxes)
-                : try TaxCalculator.breakdown(shelfPrice: price, currency: currency, homeCurrency: home, exchangeRate: rate, taxes: taxes)
-            return Result(breakdown: b)
-        } catch {
-            return Result(priceError: "That price can't be used.")
-        }
-    }
-}
-
 /// Price, currency, exchange rate and tax fields (for use inside a Form).
 struct CostEntryFields: View {
     @Binding var entry: CostEntry
@@ -103,6 +39,10 @@ struct CostEntryFields: View {
         }
         Picker("Tax", selection: $entry.taxPresetID) {
             Text("No tax").tag(UUID?.none)
+            if let recorded = entry.recordedTaxes {
+                Text("As charged — " + recorded.map { "\($0.label) \(Formatters.percent($0.rate))" }.joined(separator: " + "))
+                    .tag(Optional(CostEntry.recordedTaxID))
+            }
             ForEach(presets.filter { !$0.components.isEmpty }) { p in
                 Text(p.name).tag(Optional(p.id))
             }

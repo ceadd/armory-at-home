@@ -17,7 +17,7 @@ struct LibraryErrorView: View {
                 Button("Quit") { NSApp.terminate(nil) }.buttonStyle(.borderedProminent)
             } else {
                 HStack {
-                    Button("Show Library in Finder") { NSWorkspace.shared.activateFileViewerSelecting([LibraryFiles.storeURL]) }
+                    Button("Show Library in Finder") { NSWorkspace.shared.activateFileViewerSelecting([LibraryLocation.storeURL]) }
                     Button("Start a New Library…") { startOver() }
                     Button("Quit") { NSApp.terminate(nil) }.keyboardShortcut(.defaultAction)
                 }
@@ -34,30 +34,14 @@ struct LibraryErrorView: View {
         alert.addButton(withTitle: "Start New Library")
         alert.addButton(withTitle: "Cancel")
         guard alert.runModal() == .alertFirstButtonReturn else { return }
-        LibraryFiles.moveAside()
-        movedAside = true
-    }
-}
-
-enum LibraryFiles {
-    static var storeURL: URL { LibraryLocation.storeURL }
-
-    static func moveAside() {
-        let stamp = AutoBackupStamp.now
-        for suffix in ["", "-shm", "-wal"] {
-            let url = URL(fileURLWithPath: storeURL.path + suffix)
-            guard FileManager.default.fileExists(atPath: url.path) else { continue }
-            let dest = URL(fileURLWithPath: storeURL.deletingPathExtension().path + " (unopened \(stamp)).store" + suffix)
-            try? FileManager.default.moveItem(at: url, to: dest)
+        do {
+            try LibraryLocation.startNewLibrary()
+            movedAside = true
+        } catch {
+            let failed = NSAlert()
+            failed.messageText = "Couldn't start a new library"
+            failed.informativeText = "\(error.localizedDescription) Nothing was changed."
+            failed.runModal()
         }
-    }
-}
-
-private enum AutoBackupStamp {
-    static var now: String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "yyyy-MM-dd HHmm"
-        return f.string(from: .now)
     }
 }

@@ -1,17 +1,71 @@
 import Foundation
 import SwiftData
 
+/// Records are always read on the main actor, where the app changes them: reading a record that another
+/// thread is deleting stops the app. Only writing and compressing files happens in the background.
 public enum BackupExporter {
-    /// Writes a backup using its own model contexts, so it can run on any thread.
-    /// Photos and documents are read in small batches so memory stays bounded.
+    /// Backs up without blocking the app: photos are read one at a time, and files are written off the main thread.
     @discardableResult
-    public static func export(container: ModelContainer, appVersion: String, to file: URL) throws -> BackupManifest {
-        let context = ModelContext(container)
+    public static func exportInBackground(container: ModelContainer, appVersion: String, to file: URL) async throws -> BackupManifest {
+        var payload = try await snapshot(container)
         let work = try makeWorkDirectory()
         defer { try? FileManager.default.removeItem(at: work) }
-        let attachmentsDir = work.appending(path: "attachments")
-        try FileManager.default.createDirectory(at: attachmentsDir, withIntermediateDirectories: true)
+        var kept: [AttachmentDTO] = []
+        var missing: [String] = []
+        for dto in payload.attachments {
+            switch try await readFile(dto.id, container: container) {
+            case .deleted: continue // removed while the backup was running
+            case .missing: missing.append(dto.filename); kept.append(dto)
+            case let .data(data): kept.append(try store(data, for: dto, in: work))
+            }
+        }
+        payload.attachments = kept
+        return try write(payload, missing: missing, appVersion: appVersion, work: work, to: file)
+    }
 
+    /// The same backup, all at once on the main thread (used before a restore).
+    @discardableResult
+    @MainActor public static func export(container: ModelContainer, appVersion: String, to file: URL) throws -> BackupManifest {
+        var payload = try snapshot(container)
+        let work = try makeWorkDirectory()
+        defer { try? FileManager.default.removeItem(at: work) }
+        var kept: [AttachmentDTO] = []
+        var missing: [String] = []
+        for dto in payload.attachments {
+            try autoreleasepool {
+                switch try readFile(dto.id, container: container) {
+                case .deleted: break
+                case .missing: missing.append(dto.filename); kept.append(dto)
+                case let .data(data): kept.append(try store(data, for: dto, in: work))
+                }
+            }
+        }
+        payload.attachments = kept
+        return try write(payload, missing: missing, appVersion: appVersion, work: work, to: file)
+    }
+
+    private enum FileContents: Sendable { case data(Data), missing, deleted }
+
+    /// One attachment's bytes, read in a fresh context so memory stays bounded.
+    @MainActor private static func readFile(_ id: UUID, container: ModelContainer) throws -> FileContents {
+        try autoreleasepool {
+            let context = ModelContext(container)
+            guard let a = try context.fetch(FetchDescriptor<FileAttachment>(predicate: #Predicate { $0.id == id })).first else { return .deleted }
+            return a.data.map { .data($0) } ?? .missing
+        }
+    }
+
+    private static func store(_ data: Data, for dto: AttachmentDTO, in work: URL) throws -> AttachmentDTO {
+        var dto = dto
+        let path = "attachments/\(dto.id.uuidString)"
+        try data.write(to: work.appending(path: path))
+        dto.file = path
+        return dto
+    }
+
+    /// Everything except the photos' and documents' bytes.
+    @MainActor static func snapshot(_ container: ModelContainer) throws -> BackupPayload {
+        let context = ModelContext(container)
         var payload = BackupPayload()
         payload.calibers = try context.fetch(FetchDescriptor<Caliber>()).map {
             CaliberDTO(id: $0.id, createdAt: $0.createdAt, name: $0.name, colorIndex: $0.colorIndex, targetRounds: $0.targetRounds)
@@ -57,33 +111,21 @@ public enum BackupExporter {
             TaxPresetDTO(id: $0.id, createdAt: $0.createdAt, name: $0.name, components: $0.components.map(TaxComponentDTO.init),
                          isBuiltIn: $0.isBuiltIn, sortOrder: $0.sortOrder)
         }
-        // Attachments: bytes go to their own files, a few at a time, each batch in a fresh context.
-        let attachmentIDs = try context.fetch(FetchDescriptor<FileAttachment>()).map(\.persistentModelID)
-        var index = 0
-        while index < attachmentIDs.count {
-            let batch = attachmentIDs[index..<min(index + 8, attachmentIDs.count)]
-            index += batch.count
-            try autoreleasepool {
-                let batchContext = ModelContext(container)
-                for id in batch {
-                    guard let a = batchContext.model(for: id) as? FileAttachment else { continue }
-                    var dto = AttachmentDTO(id: a.id, createdAt: a.createdAt, kindRaw: a.kindRaw, filename: a.filename, addedAt: a.addedAt)
-                    dto.sortOrder = a.sortOrder
-                    if let g = a.firearm { dto.owner = .firearm; dto.ownerID = g.id }
-                    else if let l = a.lot { dto.owner = .lot; dto.ownerID = l.id }
-                    else if let g = a.gear { dto.owner = .gear; dto.ownerID = g.id }
-                    if let data = a.data {
-                        let path = "attachments/\(a.id.uuidString)"
-                        try data.write(to: work.appending(path: path))
-                        dto.file = path
-                    }
-                    payload.attachments.append(dto)
-                }
-            }
+        payload.attachments = try context.fetch(FetchDescriptor<FileAttachment>()).map { a in
+            var dto = AttachmentDTO(id: a.id, createdAt: a.createdAt, kindRaw: a.kindRaw, filename: a.filename, addedAt: a.addedAt)
+            dto.sortOrder = a.sortOrder
+            if let g = a.firearm { dto.owner = .firearm; dto.ownerID = g.id }
+            else if let l = a.lot { dto.owner = .lot; dto.ownerID = l.id }
+            else if let g = a.gear { dto.owner = .gear; dto.ownerID = g.id }
+            return dto
         }
+        return payload
+    }
 
+    private static func write(_ payload: BackupPayload, missing: [String], appVersion: String, work: URL, to file: URL) throws -> BackupManifest {
         let created = Date(timeIntervalSince1970: Date.now.timeIntervalSince1970.rounded(.down))
-        let manifest = BackupManifest(formatVersion: BackupService.formatVersion, appVersion: appVersion, createdAt: created, counts: payload.counts)
+        let manifest = BackupManifest(formatVersion: BackupService.formatVersion, appVersion: appVersion, createdAt: created, counts: payload.counts,
+                                      missingFiles: missing.isEmpty ? nil : missing)
         try encoder.encode(manifest).write(to: work.appending(path: "manifest.json"))
         try encoder.encode(payload).write(to: work.appending(path: "data.json"))
         try BackupArchive.writeAtomically(directory: work, to: file) { written in
@@ -93,7 +135,6 @@ public enum BackupExporter {
         }
         return manifest
     }
-
 
     static var encoder: JSONEncoder {
         let e = JSONEncoder()
@@ -110,6 +151,7 @@ public enum BackupExporter {
     static func makeWorkDirectory() throws -> URL {
         let url = FileManager.default.temporaryDirectory.appending(path: "ArmoryBackup-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: url.appending(path: "attachments"), withIntermediateDirectories: true)
         return url
     }
 }
