@@ -58,7 +58,7 @@ targets:
         Debug Demo:
           PRODUCT_BUNDLE_IDENTIFIER: com.ceadd.ArmoryAtHome.demo
           ARMORY_DEMO_BUILD: YES
-  # Drives the real app with sample data (-demo), never your library. Run with scripts/ui-tests.sh.
+  # Drives the demo build with sample data, never your library. Run with scripts/ui-tests.sh.
   ArmoryAtHomeUITests:
     type: bundle.ui-testing
     platform: macOS

@@ -4,7 +4,7 @@ enum ScreenshotRoute: String {
     case overview, firearm, ammo, gear, purchases, purchaseSheet, rangeTripSheet
 }
 
-/// Command-line switches: `-demo` loads sample data into a temporary library with its own settings (see `AppStorageSpace`); `-screenshotRoute <route>` opens a screen for README shots.
+/// Command-line switches: the demo build loads sample data into a temporary library with its own settings (see `AppStorageSpace`); `-screenshotRoute <route>` opens a screen for README shots.
 struct LaunchOptions {
     let demo: Bool
     let screenshotRoute: ScreenshotRoute?
@@ -21,6 +21,6 @@ struct LaunchOptions {
         if let i = args.firstIndex(of: "-appearance"), i + 1 < args.count {
             appearance = args[i + 1] == "dark" ? .dark : (args[i + 1] == "light" ? .light : nil)
         }
-        return LaunchOptions(demo: args.contains("-demo") || AppStorageSpace.isDemoBuild, screenshotRoute: route, appearance: appearance)
+        return LaunchOptions(demo: AppStorageSpace.isDemoBuild, screenshotRoute: route, appearance: appearance)
     }()
 }

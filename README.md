@@ -111,7 +111,7 @@ swift test --package-path Packages/ArmoryKit
 
 The Xcode project is generated from `project.yml` with [XcodeGen](https://github.com/yonaskolb/XcodeGen). Install it with `brew install xcodegen` and run `xcodegen generate` only if you change `project.yml` or add files.
 
-Run the app with sample data (nothing is saved): add `-demo` to the scheme's launch arguments. `scripts/screenshots.sh` regenerates the screenshots above from that sample data.
+Run the app with sample data (nothing is saved, and your own library isn't touched): set the scheme's Run build configuration to **Debug Demo**. `scripts/screenshots.sh` regenerates the screenshots above from that sample data.
 
 ## License
 

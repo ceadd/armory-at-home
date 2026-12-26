@@ -1,25 +1,22 @@
 import ArmoryKit
 import Foundation
 
-/// Where settings and files are kept. With `-demo` both are separate from the real ones,
-/// so trying things with sample data can't touch the user's settings, library, safety copies or backups.
+/// Where settings and files are kept. The demo build ("Debug Demo" in project.yml) has its own identifier, so macOS keeps
+/// everything it saves apart from the real app: trying things with sample data can't touch the user's settings, library,
+/// safety copies or backups.
 enum AppStorageSpace {
     private static let demoID = "com.ceadd.ArmoryAtHome.demo"
-
-    /// The build the UI tests use has the demo's identifier built in, so it's always a demo and never sees the real settings.
     static let isDemoBuild = Bundle.main.object(forInfoDictionaryKey: "ArmoryDemoBuild") as? String == "YES"
 
-    /// Call before anything else in the app. macOS also saves settings for an app (window positions, the file panels' last folder),
-    /// filed under the app's identifier, so a demo runs under its own.
-    static func separateDemo() {
-        guard LaunchOptions.current.demo, !isDemoBuild, let info = CFBundleGetInfoDictionary(CFBundleGetMainBundle()),
-              info as NSDictionary is NSMutableDictionary else { return }
-        (info as NSDictionary as? NSMutableDictionary)?["CFBundleIdentifier"] = demoID
+    /// `-demo` in the real app stops here, before anything is opened: it can't be kept apart from the user's own settings.
+    static func refuseDemoInRealApp() {
+        guard !isDemoBuild, ProcessInfo.processInfo.arguments.contains("-demo") else { return }
+        FileHandle.standardError.write(Data("-demo needs the demo build: use the \"Debug Demo\" configuration.\n".utf8))
+        exit(64)
     }
 
     /// Use this instead of `UserDefaults.standard` (views get it through `defaultAppStorage`).
-    nonisolated(unsafe) static let defaults: UserDefaults =
-        LaunchOptions.current.demo && Bundle.main.bundleIdentifier != demoID ? UserDefaults(suiteName: demoID)! : .standard
+    nonisolated(unsafe) static let defaults = UserDefaults.standard
 
     /// The library, its photos and the safety copies.
     static let folder: URL = LaunchOptions.current.demo ? demoFolder
@@ -35,7 +32,7 @@ enum AppStorageSpace {
 
     /// Every demo starts fresh: default settings and an empty folder. Folders of demos that have quit are removed.
     static func prepareDemo() throws {
-        precondition(LaunchOptions.current.demo)
+        precondition(isDemoBuild && Bundle.main.bundleIdentifier == demoID)
         defaults.removePersistentDomain(forName: demoID)
         let fm = FileManager.default
         let temp = fm.temporaryDirectory

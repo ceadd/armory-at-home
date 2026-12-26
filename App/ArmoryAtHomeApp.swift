@@ -12,7 +12,7 @@ struct ArmoryAtHomeApp: App {
     private let libraryError: String?
 
     init() {
-        AppStorageSpace.separateDemo()
+        AppStorageSpace.refuseDemoInRealApp()
         let options = LaunchOptions.current
         var opened: ModelContainer?
         var failure: String?
