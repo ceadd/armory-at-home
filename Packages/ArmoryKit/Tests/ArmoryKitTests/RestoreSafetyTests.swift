@@ -4,7 +4,7 @@ import Testing
 @testable import ArmoryKit
 
 private func tempFolder() throws -> URL {
-    let dir = FileManager.default.temporaryDirectory.appending(path: "RestoreSafety-\(UUID().uuidString)")
+    let dir = testFiles.appending(path: "RestoreSafety-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     return dir
 }

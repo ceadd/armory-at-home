@@ -45,11 +45,11 @@ import Testing
     let m = GearItem(); m.name = "Stripper clips"; m.category = "Magazines"; m.quantity = 5; m.capacity = 5; m.includedWithFirearm = true
     src.insert(m); m.firearm = g
     try src.save()
-    let file = FileManager.default.temporaryDirectory.appending(path: "mag-\(UUID().uuidString).armorybackup")
+    let file = testFiles.appending(path: "mag-\(UUID().uuidString).armorybackup")
     _ = try BackupService.export(from: src, appVersion: "1.0.5", to: file)
     let dst = try makeTestContext()
     _ = try BackupService.restore(from: file, into: dst, appVersion: "1.0.5",
-                                  safetyBackupDirectory: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
+                                  safetyBackupDirectory: testFiles.appending(path: UUID().uuidString))
     let back = try #require(try dst.fetch(FetchDescriptor<GearItem>()).first)
     #expect(back.quantity == 5)
     #expect(back.capacity == 5)

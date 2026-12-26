@@ -4,7 +4,7 @@ import Testing
 @testable import ArmoryKit
 
 private func tmpDir() -> URL {
-    let url = FileManager.default.temporaryDirectory.appending(path: "armory-tests-\(UUID().uuidString)")
+    let url = testFiles.appending(path: "armory-tests-\(UUID().uuidString)")
     try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
     return url
 }

@@ -65,11 +65,11 @@ private func pngData(width: Int, height: Int) -> Data {
     let a = FileAttachment(); a.kind = .photo; a.filename = "p.png"; a.setData(pngData(width: 800, height: 600))
     src.insert(a); a.firearm = g
     try src.save()
-    let file = FileManager.default.temporaryDirectory.appending(path: "thumb-\(UUID().uuidString).armorybackup")
+    let file = testFiles.appending(path: "thumb-\(UUID().uuidString).armorybackup")
     _ = try BackupService.export(from: src, appVersion: "1.0.0", to: file)
     let dst = try makeTestContext()
     _ = try BackupService.restore(from: file, into: dst, appVersion: "1.0.0",
-                                  safetyBackupDirectory: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
+                                  safetyBackupDirectory: testFiles.appending(path: UUID().uuidString))
     let restored = try #require(try dst.fetch(FetchDescriptor<FileAttachment>()).first)
     #expect(restored.thumbnail != nil)
     #expect(restored.byteCount == a.byteCount)

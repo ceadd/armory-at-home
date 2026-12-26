@@ -56,11 +56,11 @@ import Testing
     let g = try gun(ctx, ["a", "b", "c"])
     g.movePhoto(g.photos[2].id, to: 0)
     try ctx.save()
-    let file = FileManager.default.temporaryDirectory.appending(path: "order-\(UUID().uuidString).armorybackup")
+    let file = testFiles.appending(path: "order-\(UUID().uuidString).armorybackup")
     _ = try BackupService.export(from: ctx, appVersion: "1.0.8", to: file)
     let dst = try makeTestContext()
     _ = try BackupService.restore(from: file, into: dst, appVersion: "1.0.8",
-                                  safetyBackupDirectory: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
+                                  safetyBackupDirectory: testFiles.appending(path: UUID().uuidString))
     #expect(try dst.fetch(FetchDescriptor<Firearm>()).first?.photos.map(\.filename) == ["c", "a", "b"])
 }
 

@@ -6,7 +6,7 @@ import Testing
 // One test (or more) for each problem found in the December 2026 audit.
 
 private func folder() throws -> URL {
-    let u = FileManager.default.temporaryDirectory.appending(path: "ArmoryAuditTests-\(UUID().uuidString)")
+    let u = testFiles.appending(path: "ArmoryAuditTests-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
     return u
 }
