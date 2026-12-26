@@ -81,6 +81,7 @@ struct GearSection: View {
         .confirmationDialog("Delete \(pendingDelete?.name ?? "this item")?", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), presenting: pendingDelete) { g in
             Button("Delete", role: .destructive) {
                 if state.selectedGearID == g.id { state.selectedGearID = nil }
+                ArmoryLog.library.notice("Deleting gear \(g.id, privacy: .public)")
                 context.delete(g)
                 context.saveOrAlert()
                 pendingDelete = nil
@@ -125,6 +126,11 @@ struct GearDetailView: View {
     @State private var valueText = ""
 
     var body: some View {
+        // Reading a record that was deleted or restored over stops the app.
+        if item.isGone { Color.clear } else { content }
+    }
+
+    @ViewBuilder private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {

@@ -28,6 +28,7 @@
 		3BEDAE798BB3BB1917E18293 /* RangeTripSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 955640BC1C30A3CE8D0F777F /* RangeTripSheet.swift */; };
 		3DB66C9E9E96C91D6A61AD16 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2F0CB568B07DA039A0F0552 /* WelcomeView.swift */; };
 		3FA291432734EC6E6CC7FACB /* FirearmListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 913E005248A6C2F7089B79FC /* FirearmListView.swift */; };
+		435C0FB52AAB2A6F8F4E5179 /* RecordOnScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FF831372E8F85CBAA9F26A0 /* RecordOnScreenTests.swift */; };
 		45F963D6E2455D2026ED0DE6 /* CaliberPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3341D1E0F16AC38835FE5A3B /* CaliberPalette.swift */; };
 		49D8BAEE9F5F75B39D45A125 /* RangeTripsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13DCBCDD8B483111F42EE1A9 /* RangeTripsSection.swift */; };
 		6213A70D9584639D62892AEB /* LibraryErrorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4248931BEA42CAC22A44CCC1 /* LibraryErrorView.swift */; };
@@ -51,6 +52,9 @@
 		A90965175C10F4D33BC51F58 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D63C813A8083852129987783 /* RootView.swift */; };
 		B026203334B200D629BAAE27 /* FirearmEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF48FAC553C0307AF02AEA73 /* FirearmEditorSheet.swift */; };
 		BBD153A8221EB6FC47C538DF /* PhotoGallery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 436DF626ED61267A1999DF55 /* PhotoGallery.swift */; };
+		BF05D6171A1BE272A48C71FF /* StressTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 060223BC48815A2DE3DD8E8B /* StressTests.swift */; };
+		C1FB700EE0FFCFDD27D2BAEB /* ArmoryApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D8225B15BE4F49DBB3586EA /* ArmoryApp.swift */; };
+		C6BE208F6B5CB6F0F33C24F1 /* AppStorageSpace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E315CB3BC24C7941886874B /* AppStorageSpace.swift */; };
 		C700905EC86AB2CBF0BA4CD1 /* LibraryLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 544CE7400FF87AB88E887B45 /* LibraryLocation.swift */; };
 		C7A865AD0022EEDFC82249B5 /* Formatters.swift in Sources */ = {isa = PBXBuildFile; fileRef = B771918D8CD25E6B3BCAA253 /* Formatters.swift */; };
 		C85A68B5B0680374557EA7BE /* LotDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FAE26EA92482382E9EDB523 /* LotDetailView.swift */; };
@@ -60,17 +64,32 @@
 		E0049F3594084FF2FFFB0645 /* PurchaseSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1448531A3EEF1DFF7C655173 /* PurchaseSheet.swift */; };
 		EF57C76CF453599B604097B8 /* FirearmsSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C01AB53E50A3FF8161D1F2D /* FirearmsSection.swift */; };
 		F24A71293F87936B6E0C5617 /* AppUpdater.swift in Sources */ = {isa = PBXBuildFile; fileRef = C186FC0528512D868FAFB1D2 /* AppUpdater.swift */; };
+		F62BAD32EA88CD70B58859F9 /* RestoringView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFAD75473DA50D7EC0E39831 /* RestoringView.swift */; };
 		F6BCB28813BE0E08BE0CC352 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3CC07D3336A78FFECEDD977E /* Assets.xcassets */; };
 		FE98D6C5B282F23B11790C4B /* FirearmDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA0A810EC567C36033FE62A3 /* FirearmDetailView.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		AD06D7119194BF70EBA0EE7E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AE3938A424D92619432B84EC /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9EC845C8C1B665533E706A8F;
+			remoteInfo = ArmoryAtHome;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		060223BC48815A2DE3DD8E8B /* StressTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StressTests.swift; sourceTree = "<group>"; };
 		09EEDBF3D8E7F1EBCF88CA2C /* AdjustCountSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdjustCountSheet.swift; sourceTree = "<group>"; };
+		0D8225B15BE4F49DBB3586EA /* ArmoryApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArmoryApp.swift; sourceTree = "<group>"; };
 		0E40E9DCA1CAF31014DBCE74 /* PurchasesListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchasesListView.swift; sourceTree = "<group>"; };
+		0FF831372E8F85CBAA9F26A0 /* RecordOnScreenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordOnScreenTests.swift; sourceTree = "<group>"; };
 		13DCBCDD8B483111F42EE1A9 /* RangeTripsSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RangeTripsSection.swift; sourceTree = "<group>"; };
 		1448531A3EEF1DFF7C655173 /* PurchaseSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseSheet.swift; sourceTree = "<group>"; };
 		196FA3DD676A3F16A66732E8 /* WishlistItemSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WishlistItemSheet.swift; sourceTree = "<group>"; };
 		1E1691436EED4A5FB6780853 /* ArmoryAtHomeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArmoryAtHomeApp.swift; sourceTree = "<group>"; };
+		1E315CB3BC24C7941886874B /* AppStorageSpace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStorageSpace.swift; sourceTree = "<group>"; };
 		262CE3F847A26A3262E6C5E6 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		284BB6360835C39ED43EC9BA /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		3341D1E0F16AC38835FE5A3B /* CaliberPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaliberPalette.swift; sourceTree = "<group>"; };
@@ -116,10 +135,12 @@
 		D47929B199B41E78E2AF1699 /* StatCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatCard.swift; sourceTree = "<group>"; };
 		D63C813A8083852129987783 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		DC6A44E55E88E3C0F688ABD8 /* ResizableColumns.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResizableColumns.swift; sourceTree = "<group>"; };
+		DFAD75473DA50D7EC0E39831 /* RestoringView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestoringView.swift; sourceTree = "<group>"; };
 		E0FB06EE4B070659051E3A24 /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
 		E2071B20D14B8C9AD3BE828E /* AppCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCommands.swift; sourceTree = "<group>"; };
 		E302D14843D6C3F58637810D /* ActivityList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityList.swift; sourceTree = "<group>"; };
 		E6EB987CC978555B74A6CE76 /* CaliberStockRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaliberStockRow.swift; sourceTree = "<group>"; };
+		E721D5244F6D9DCCDA19004C /* ArmoryAtHomeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ArmoryAtHomeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E82C12765D67DA4C8C9498F2 /* PurchaseSummaryPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseSummaryPanel.swift; sourceTree = "<group>"; };
 		E88B9FC4B96D2FEFC8B0FA85 /* CaliberEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaliberEditorSheet.swift; sourceTree = "<group>"; };
 		F0991CF2DBF221F18FD77DB8 /* BackupController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupController.swift; sourceTree = "<group>"; };
@@ -141,6 +162,7 @@
 			isa = PBXGroup;
 			children = (
 				B4610D829FC2BB6A02EC561E /* ArmoryAtHome.app */,
+				E721D5244F6D9DCCDA19004C /* ArmoryAtHomeUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -180,6 +202,7 @@
 		5434DE9657CF96153181AFC7 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				1E315CB3BC24C7941886874B /* AppStorageSpace.swift */,
 				D121E9648F55F1EFFB878F84 /* Attachments.swift */,
 				3341D1E0F16AC38835FE5A3B /* CaliberPalette.swift */,
 				B3F5660B45015DD897BDBD58 /* Card.swift */,
@@ -208,11 +231,22 @@
 			path = Firearms;
 			sourceTree = "<group>";
 		};
+		722D0322E3322C1F1963DFE7 /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				0D8225B15BE4F49DBB3586EA /* ArmoryApp.swift */,
+				0FF831372E8F85CBAA9F26A0 /* RecordOnScreenTests.swift */,
+				060223BC48815A2DE3DD8E8B /* StressTests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
 		81B5E7E581F223DC5857F96E = {
 			isa = PBXGroup;
 			children = (
 				A3BD7B4C6DB59F7D0CB6EFD9 /* App */,
 				C6464B0FE0ED9D2BEEFF2AC2 /* Packages */,
+				722D0322E3322C1F1963DFE7 /* UITests */,
 				1F4FCFFA1B2BF6A38DDF296C /* Products */,
 			);
 			sourceTree = "<group>";
@@ -265,6 +299,7 @@
 			children = (
 				45EE62A6B17418B1204990FF /* AutoBackupController.swift */,
 				F0991CF2DBF221F18FD77DB8 /* BackupController.swift */,
+				DFAD75473DA50D7EC0E39831 /* RestoringView.swift */,
 			);
 			path = Backup;
 			sourceTree = "<group>";
@@ -332,6 +367,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		6AC1D10DAB1421ECF043470D /* ArmoryAtHomeUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 241A6582EDFCA56354E87A2A /* Build configuration list for PBXNativeTarget "ArmoryAtHomeUITests" */;
+			buildPhases = (
+				4DF15A023FBBE5FCF57B1ECD /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				E01721BC08D98012FFC49535 /* PBXTargetDependency */,
+			);
+			name = ArmoryAtHomeUITests;
+			packageProductDependencies = (
+			);
+			productName = ArmoryAtHomeUITests;
+			productReference = E721D5244F6D9DCCDA19004C /* ArmoryAtHomeUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		9EC845C8C1B665533E706A8F /* ArmoryAtHome */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 035D68935848858615944D1E /* Build configuration list for PBXNativeTarget "ArmoryAtHome" */;
@@ -361,6 +414,11 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					6AC1D10DAB1421ECF043470D = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+						TestTargetID = 9EC845C8C1B665533E706A8F;
+					};
 					9EC845C8C1B665533E706A8F = {
 						DevelopmentTeam = "";
 						ProvisioningStyle = Manual;
@@ -385,6 +443,7 @@
 			projectRoot = "";
 			targets = (
 				9EC845C8C1B665533E706A8F /* ArmoryAtHome */,
+				6AC1D10DAB1421ECF043470D /* ArmoryAtHomeUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -411,6 +470,7 @@
 				7ED6C9D3A443D9B9192A1CC0 /* AmmoSection.swift in Sources */,
 				370E348D1CBA0FE7D792F60F /* AppCommands.swift in Sources */,
 				83812610B121BE80976E7784 /* AppState.swift in Sources */,
+				C6BE208F6B5CB6F0F33C24F1 /* AppStorageSpace.swift in Sources */,
 				F24A71293F87936B6E0C5617 /* AppUpdater.swift in Sources */,
 				773F52F2BA1447350FD7E799 /* ArmoryAtHomeApp.swift in Sources */,
 				D6D1BED55C22675A7BAA7250 /* Attachments.swift in Sources */,
@@ -444,6 +504,7 @@
 				3BEDAE798BB3BB1917E18293 /* RangeTripSheet.swift in Sources */,
 				49D8BAEE9F5F75B39D45A125 /* RangeTripsSection.swift in Sources */,
 				69B57F84EEC380547865493C /* ResizableColumns.swift in Sources */,
+				F62BAD32EA88CD70B58859F9 /* RestoringView.swift in Sources */,
 				A90965175C10F4D33BC51F58 /* RootView.swift in Sources */,
 				0B7C463F07B58127DF06F40D /* Saving.swift in Sources */,
 				CF64A35DE99FD753B9649E15 /* SerialNumberRow.swift in Sources */,
@@ -461,9 +522,102 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4DF15A023FBBE5FCF57B1ECD /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C1FB700EE0FFCFDD27D2BAEB /* ArmoryApp.swift in Sources */,
+				435C0FB52AAB2A6F8F4E5179 /* RecordOnScreenTests.swift in Sources */,
+				BF05D6171A1BE272A48C71FF /* StressTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		E01721BC08D98012FFC49535 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9EC845C8C1B665533E706A8F /* ArmoryAtHome */;
+			targetProxy = AD06D7119194BF70EBA0EE7E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		2FCB1C54671E1610AC00B737 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ceadd.ArmoryAtHomeUITests;
+				SDKROOT = macosx;
+				TEST_TARGET_NAME = ArmoryAtHome;
+			};
+			name = Debug;
+		};
+		4A93577D3695E617B42BFCCD /* Debug Demo */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				ARMORY_DEMO_BUILD = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = App/ArmoryAtHome.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = App/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Armory At Home";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Made by CEADD";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				ONLY_ACTIVE_ARCH = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ceadd.ArmoryAtHome.demo;
+				PRODUCT_NAME = "Armory At Home";
+				SDKROOT = macosx;
+			};
+			name = "Debug Demo";
+		};
+		658048F4227DD57F1B5D3DAA /* Debug Demo */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ceadd.ArmoryAtHomeUITests;
+				SDKROOT = macosx;
+				TEST_TARGET_NAME = ArmoryAtHome;
+			};
+			name = "Debug Demo";
+		};
 		853A0C8D177D5D65C3BC0D23 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -526,6 +680,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ARCHS = arm64;
+				ARMORY_DEMO_BUILD = NO;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = App/ArmoryAtHome.entitlements;
@@ -556,6 +711,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ARCHS = arm64;
+				ARMORY_DEMO_BUILD = NO;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = App/ArmoryAtHome.entitlements;
@@ -579,6 +735,28 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.ceadd.ArmoryAtHome;
 				PRODUCT_NAME = "Armory At Home";
 				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		E4EF56FEE3D2803FC4401113 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ceadd.ArmoryAtHomeUITests;
+				SDKROOT = macosx;
+				TEST_TARGET_NAME = ArmoryAtHome;
 			};
 			name = Release;
 		};
@@ -647,6 +825,71 @@
 			};
 			name = Debug;
 		};
+		FFB82CE8572D2ADFB8D0ED05 /* Debug Demo */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 14;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.0.12;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = "Debug Demo";
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -654,7 +897,18 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				CEB44A32F687BBD774ECF6F7 /* Debug */,
+				4A93577D3695E617B42BFCCD /* Debug Demo */,
 				DE11EFD1F133D49AE42648EB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		241A6582EDFCA56354E87A2A /* Build configuration list for PBXNativeTarget "ArmoryAtHomeUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2FCB1C54671E1610AC00B737 /* Debug */,
+				658048F4227DD57F1B5D3DAA /* Debug Demo */,
+				E4EF56FEE3D2803FC4401113 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
@@ -663,6 +917,7 @@
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				FEBB056C853D3B5E84726DA7 /* Debug */,
+				FFB82CE8572D2ADFB8D0ED05 /* Debug Demo */,
 				853A0C8D177D5D65C3BC0D23 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;

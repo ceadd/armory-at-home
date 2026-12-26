@@ -30,7 +30,7 @@ struct UpdateInfo: Identifiable {
             return
         }
         #endif
-        let d = UserDefaults.standard
+        let d = AppStorageSpace.defaults
         let enabled = d.object(forKey: SettingsKeys.autoCheckUpdates) as? Bool ?? true
         let lastTime = d.double(forKey: SettingsKeys.lastUpdateCheck)
         guard UpdateChecker.shouldAutoCheck(enabled: enabled, last: lastTime > 0 ? Date(timeIntervalSince1970: lastTime) : nil, now: .now) else { return }
@@ -38,20 +38,25 @@ struct UpdateInfo: Identifiable {
     }
 
     func check(userInitiated: Bool) async {
+        ArmoryLog.updates.notice("Checking for updates: start (asked by user: \(userInitiated, privacy: .public))")
         do {
             let result = try await checker.check(currentVersion: AppInfo.version)
-            UserDefaults.standard.set(Date.now.timeIntervalSince1970, forKey: SettingsKeys.lastUpdateCheck)
+            AppStorageSpace.defaults.set(Date.now.timeIntervalSince1970, forKey: SettingsKeys.lastUpdateCheck)
             switch result {
             case .upToDate:
+                ArmoryLog.updates.notice("Checking for updates: up to date")
                 if userInitiated { alert("You're up to date", "Armory At Home \(AppInfo.version) is the newest version.") }
             case let .available(version, notes, download, page):
+                ArmoryLog.updates.notice("Checking for updates: \(version.description, privacy: .public) is available")
                 available = UpdateInfo(version: version.description, notes: notes, downloadURL: download, pageURL: page)
             }
         } catch UpdateError.network {
+            ArmoryLog.updates.error("Checking for updates: no connection")
             if userInitiated {
                 alert("Couldn't check for updates", "GitHub couldn't be reached. Check your internet connection and try again.")
             }
         } catch {
+            ArmoryLog.updates.error("Checking for updates: failed (\(ArmoryLog.code(error), privacy: .public))")
             if userInitiated {
                 alert("Couldn't check for updates", "No published release was found on GitHub. Try again later.")
             }

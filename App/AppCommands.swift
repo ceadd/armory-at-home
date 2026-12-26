@@ -12,7 +12,7 @@ struct AppCommands: Commands {
 
     /// Opening another form would replace the one being filled in, so these wait until it's closed.
     @MainActor private func unlessFormOpen(_ action: @MainActor () -> Void) {
-        if state.sheet == nil { action() } else { NSSound.beep() }
+        if !state.isFormOpen, !state.isRestoring { action() } else { NSSound.beep() }
     }
 
     var body: some Commands {
@@ -24,9 +24,9 @@ struct AppCommands: Commands {
             Divider()
             Button("Back Up…") { BackupController.backUp(context: container.mainContext) }
                 .keyboardShortcut("b", modifiers: [.command, .shift])
-                .disabled(!libraryOpen)
-            Button("Restore from Backup…") { unlessFormOpen { BackupController.restore(context: container.mainContext, state: state) } }
-                .disabled(!libraryOpen)
+                .disabled(!libraryOpen || state.isRestoring)
+            Button("Restore from Backup…") { BackupController.restore(context: container.mainContext, state: state) }
+                .disabled(!libraryOpen || state.isRestoring)
         }
         CommandGroup(replacing: .newItem) {
             Button("New…") { unlessFormOpen { state.addForCurrentSection() } }

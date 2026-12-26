@@ -1,4 +1,5 @@
 import AppKit
+import ArmoryKit
 import SwiftUI
 
 struct UpdateSheet: View {
@@ -43,6 +44,7 @@ struct UpdateSheet: View {
                             try? await Task.sleep(for: .milliseconds(400))
                             AppUpdater.quitForUpdate(container: context.container)
                         } catch {
+                            ArmoryLog.updates.error("Update: failed (\(ArmoryLog.code(error), privacy: .public))")
                             self.error = error.localizedDescription
                             working = false
                         }

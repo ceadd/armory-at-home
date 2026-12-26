@@ -39,7 +39,7 @@ enum Attachments {
 
     /// Writes an attachment to a temporary file so Quick Look can show it.
     static func temporaryURL(for a: FileAttachment) -> URL? {
-        guard let data = a.data else { return nil }
+        guard !a.isGone, let data = a.contents else { return nil }
         let dir = FileManager.default.temporaryDirectory.appending(path: "QuickLook-\(a.id.uuidString)")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let url = dir.appending(path: FileAttachment.safeFilename(a.filename))

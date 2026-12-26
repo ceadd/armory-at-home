@@ -12,25 +12,28 @@ struct ArmoryAtHomeApp: App {
     private let libraryError: String?
 
     init() {
+        AppStorageSpace.separateDemo()
         let options = LaunchOptions.current
         var opened: ModelContainer?
         var failure: String?
         do {
             let c: ModelContainer
-            if options.demo {
-                c = try ArmoryStore.makeContainer(inMemory: true)
-            } else {
-                LibraryLocation.migrateFromSandboxIfNeeded()
-                c = try ArmoryStore.makeContainer(url: LibraryLocation.storeURL)
-            }
+            ArmoryLog.library.notice("Opening library: start (version \(AppInfo.version, privacy: .public), demo \(options.demo, privacy: .public))")
+            if options.demo { try AppStorageSpace.prepareDemo() } else { LibraryLocation.migrateFromSandboxIfNeeded() }
+            c = try ArmoryStore.makeContainer(url: LibraryLocation.storeURL)
+            LibraryWatcher.start()
             try ArmoryStore.seedTaxPresetsIfNeeded(c.mainContext)
             try? ArmoryStore.backfillAttachmentInfo(c.mainContext)
             if options.demo { try DemoLibrary.populate(c.mainContext, now: .now) }
             #if DEBUG
             DebugHooks.addTestPhotos(c.mainContext)
+            DebugHooks.addLargePhotos(c.mainContext)
+            try DebugHooks.writeTestFiles()
             #endif
             opened = c
+            ArmoryLog.library.notice("Opening library: done")
         } catch {
+            ArmoryLog.library.fault("Opening library: failed (\(ArmoryLog.code(error), privacy: .public))")
             failure = error.localizedDescription
         }
         if let opened {
@@ -42,7 +45,11 @@ struct ArmoryAtHomeApp: App {
             autoBackup = nil
         }
         libraryError = failure
-        Self.cleanUpTemporaryFiles()
+        // A demo leaves these alone: they may belong to the real app, which could be backing up right now.
+        if !options.demo { Self.cleanUpTemporaryFiles() }
+        #if DEBUG
+        DebugHooks.startStallMonitor()
+        #endif
     }
 
     /// Quick Look copies of receipts, and leftovers from updates and relaunches, from earlier sessions.
@@ -68,6 +75,8 @@ struct ArmoryAtHomeApp: App {
             Group {
                 if let libraryError {
                     LibraryErrorView(message: libraryError)
+                } else if state.isRestoring {
+                    RestoringView()
                 } else {
                     RootView()
                 }
@@ -75,7 +84,11 @@ struct ArmoryAtHomeApp: App {
                 .frame(minWidth: 980, minHeight: 620)
                 .environment(state)
                 .environment(updates)
+                .defaultAppStorage(AppStorageSpace.defaults)
                 .preferredColorScheme(LaunchOptions.current.appearance)
+                #if DEBUG
+                .task { await DebugHooks.offerTestUpdate(updates) }
+                #endif
                 .task {
                     guard !LaunchOptions.current.demo, libraryError == nil else { return }
                     state.offerNewerLegacyLibrary = LibraryLocation.legacyChangedSinceMove
@@ -103,7 +116,10 @@ struct ArmoryAtHomeApp: App {
         .defaultPosition(.center)
 
         Settings {
-            SettingsView()
+            Group {
+                if state.isRestoring { RestoringView().frame(width: 600, height: 460) } else { SettingsView() }
+            }
+                .defaultAppStorage(AppStorageSpace.defaults)
                 .modelContainer(container)
                 .environment(state)
                 .environment(updates)

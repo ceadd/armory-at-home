@@ -101,6 +101,7 @@ struct FirearmListView: View {
         }
         .confirmDelete(firearm: $pendingDelete) { g in
             if selection == g.id { selection = nil }
+            ArmoryLog.library.notice("Deleting firearm \(g.id, privacy: .public)")
             context.delete(g)
             context.saveOrAlert()
         }

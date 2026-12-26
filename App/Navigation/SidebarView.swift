@@ -53,6 +53,7 @@ struct SidebarView: View {
         .confirmationDialog("Delete \(caliberToDelete?.name ?? "caliber")?", isPresented: Binding(get: { caliberToDelete != nil }, set: { if !$0 { caliberToDelete = nil } }), presenting: caliberToDelete) { caliber in
             Button("Delete", role: .destructive) {
                 if state.selection == .caliber(caliber.id) { state.selection = .ammunition }
+                ArmoryLog.library.notice("Deleting caliber \(caliber.id, privacy: .public)")
                 context.delete(caliber)
                 context.saveOrAlert()
                 caliberToDelete = nil

@@ -1,4 +1,5 @@
 import ArmoryKit
+import AppKit
 import Foundation
 import Observation
 
@@ -59,8 +60,13 @@ enum ActiveSheet: Identifiable {
     var selectedTripID: UUID?
     var selectedGearID: UUID?
     var focusSearchToken = 0
+    /// The library is being replaced: windows show `RestoringView` instead of records, and nothing may change the library.
+    var isRestoring = false
     /// An older version changed the old library after it was moved; offer to use it.
     var offerNewerLegacyLibrary = false
+
+    /// A form, confirmation, message or file panel is open on any window. Covers the ones each screen opens by itself too.
+    var isFormOpen: Bool { sheet != nil || NSApp.windows.contains { $0.attachedSheet != nil } }
 
     /// ⌘N: add whatever fits the section being looked at.
     func addForCurrentSection() {

@@ -17,7 +17,7 @@ struct DocumentList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ForEach(documents) { doc in
+            ForEach(documents.filter { !$0.isGone }) { doc in
                 HStack(spacing: 8) {
                     Image(systemName: doc.filename.lowercased().hasSuffix(".pdf") ? "doc.richtext" : "photo")
                         .foregroundStyle(.red)
@@ -61,7 +61,13 @@ struct DocumentList: View {
         .confirmationDialog("Remove \(pendingRemoval?.filename ?? "this document")?",
                             isPresented: Binding(get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } }),
                             presenting: pendingRemoval) { doc in
-            Button("Remove", role: .destructive) { pendingRemoval = nil; context.delete(doc); context.saveOrAlert() }
+            Button("Remove", role: .destructive) {
+                pendingRemoval = nil
+                guard !doc.isGone else { return }
+                ArmoryLog.library.notice("Deleting document \(doc.id, privacy: .public)")
+                context.delete(doc)
+                context.saveOrAlert()
+            }
             Button("Cancel", role: .cancel) { pendingRemoval = nil }
         } message: { _ in Text("It's deleted from Armory At Home. The original file isn't touched.") }
         .alert("Couldn't add document", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
@@ -70,6 +76,7 @@ struct DocumentList: View {
     }
 
     private func add(_ urls: [URL]) {
+        ArmoryLog.library.notice("Adding \(urls.count, privacy: .public) documents")
         for url in urls {
             do {
                 let a = try Attachments.make(from: url, kind: .document)

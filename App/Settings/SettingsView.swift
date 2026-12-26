@@ -59,6 +59,8 @@ struct TaxPresetsEditor: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \TaxPreset.sortOrder) private var presets: [TaxPreset]
     @State private var selection: UUID?
+    /// Changes when Restore Defaults is pressed, so the open preset drops what was typed.
+    @State private var defaultsRestored = 0
 
     var body: some View {
         HStack(spacing: 0) {
@@ -76,7 +78,7 @@ struct TaxPresetsEditor: View {
                 HStack {
                     Button { addCustom() } label: { Image(systemName: "plus") }.accessibilityLabel("Add tax preset")
                     Button {
-                        if let p = presets.first(where: { $0.id == selection }), !p.isBuiltIn { context.delete(p); selection = nil; context.saveOrAlert() }
+                        if let p = presets.first(where: { $0.id == selection }), !p.isBuiltIn { ArmoryLog.library.notice("Deleting tax preset \(p.id, privacy: .public)"); context.delete(p); selection = nil; context.saveOrAlert() }
                     } label: { Image(systemName: "minus") }
                         .accessibilityLabel("Delete tax preset")
                         .disabled(presets.first { $0.id == selection }?.isBuiltIn ?? true)
@@ -90,7 +92,7 @@ struct TaxPresetsEditor: View {
             Divider()
             Group {
                 if let p = presets.first(where: { $0.id == selection }) {
-                    PresetForm(preset: p).id(p.id)
+                    PresetForm(preset: p, reload: defaultsRestored).id(p.id)
                 } else {
                     Text("Select a tax preset to edit it.").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
@@ -120,11 +122,13 @@ struct TaxPresetsEditor: View {
             }
         }
         context.saveOrAlert()
+        defaultsRestored += 1
     }
 }
 
 private struct PresetForm: View {
     @Bindable var preset: TaxPreset
+    let reload: Int
     @Environment(\.modelContext) private var context
 
     struct Row: Identifiable {
@@ -135,8 +139,16 @@ private struct PresetForm: View {
     }
 
     @State private var rows: [Row] = []
+    /// What the boxes held when they were last filled in or saved. Only a difference from this is written back.
+    @State private var saved: [[String]] = []
+    private var typed: [[String]] { rows.map { [$0.label, $0.rate] } }
 
     var body: some View {
+        // Reading a record that was deleted or restored over stops the app.
+        if preset.isGone { Color.clear } else { content }
+    }
+
+    @ViewBuilder private var content: some View {
         Form {
             TextField("Name", text: $preset.name)
             Section {
@@ -167,16 +179,28 @@ private struct PresetForm: View {
             }
         }
         .formStyle(.grouped)
-        .onAppear {
-            rows = preset.components.map { Row(label: $0.label, rate: Formatters.plainNumber($0.rate * 100)) }
-        }
+        .onAppear(perform: load)
+        .onChange(of: reload, load)
+        // Changed by something else while it's open: show the new rates instead of writing the old ones back.
+        .onChange(of: preset.isGone ? [] : preset.components, load)
         .onDisappear(perform: commit)
     }
 
-    /// Saves only when every row is valid, so a half-typed rate never drops a tax.
+    private func load() {
+        guard !preset.isGone else { return }
+        rows = preset.components.map { Row(label: $0.label, rate: Formatters.plainNumber($0.rate * 100)) }
+        saved = typed
+    }
+
+    /// Saves only what was typed, and only when every row is valid, so a half-typed rate never drops a tax.
     private func commit() {
-        // The preset may have just been deleted (minus button, or a restore while Settings is open).
-        guard preset.modelContext != nil, !preset.isDeleted, rows.allSatisfy(\.isValid) else { return }
+        // The preset may have just been deleted (minus button).
+        guard !preset.isGone else { return }
+        guard typed != saved, rows.allSatisfy(\.isValid) else {
+            if context.hasChanges { context.saveOrAlert() } // its name
+            return
+        }
+        saved = typed
         preset.components = rows.map { r in
             TaxComponent(label: r.label.isEmpty ? "Tax" : r.label, rate: (MoneyParser.parse(r.rate, locale: .current) ?? 0) / 100)
         }

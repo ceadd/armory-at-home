@@ -10,6 +10,7 @@ public enum BackupExporter {
         var payload = try await snapshot(container)
         let work = try makeWorkDirectory()
         defer { try? FileManager.default.removeItem(at: work) }
+        ArmoryLog.backup.notice("Records read, copying \(payload.attachments.count, privacy: .public) photos and documents")
         var kept: [AttachmentDTO] = []
         var missing: [String] = []
         for dto in payload.attachments {
@@ -20,6 +21,7 @@ public enum BackupExporter {
             }
         }
         payload.attachments = kept
+        ArmoryLog.backup.notice("Files copied, compressing")
         return try write(payload, missing: missing, appVersion: appVersion, work: work, to: file)
     }
 
@@ -29,6 +31,7 @@ public enum BackupExporter {
         var payload = try snapshot(container)
         let work = try makeWorkDirectory()
         defer { try? FileManager.default.removeItem(at: work) }
+        ArmoryLog.backup.notice("Records read, copying \(payload.attachments.count, privacy: .public) photos and documents")
         var kept: [AttachmentDTO] = []
         var missing: [String] = []
         for dto in payload.attachments {
@@ -41,6 +44,7 @@ public enum BackupExporter {
             }
         }
         payload.attachments = kept
+        ArmoryLog.backup.notice("Files copied, compressing")
         return try write(payload, missing: missing, appVersion: appVersion, work: work, to: file)
     }
 
@@ -51,7 +55,7 @@ public enum BackupExporter {
         try autoreleasepool {
             let context = ModelContext(container)
             guard let a = try context.fetch(FetchDescriptor<FileAttachment>(predicate: #Predicate { $0.id == id })).first else { return .deleted }
-            return a.data.map { .data($0) } ?? .missing
+            return a.contents.map { .data($0) } ?? .missing
         }
     }
 
@@ -133,6 +137,7 @@ public enum BackupExporter {
             let check = try BackupReader.readManifest(at: written)
             guard check.counts == manifest.counts else { throw BackupError.corrupt("The backup didn't verify.") }
         }
+        ArmoryLog.backup.notice("Backup file written and checked")
         return manifest
     }
 

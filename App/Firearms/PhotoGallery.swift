@@ -21,7 +21,7 @@ struct PhotoGallery: View {
     private static let dragPrefix = "armory-photo:"
 
     var body: some View {
-        let photos = firearm.photos
+        let photos = firearm.isGone ? [] : firearm.photos.filter { !$0.isGone }
         let current = photos.first { $0.id == selectedID } ?? photos.first
         VStack(alignment: .leading, spacing: 8) {
             ZStack {
@@ -82,7 +82,7 @@ struct PhotoGallery: View {
     private func large(_ photo: FileAttachment, photos: [FileAttachment]) -> some View {
         let number = (photos.firstIndex { $0.id == photo.id } ?? 0) + 1
         return Color.clear
-            .overlay { AttachmentImage(data: photo.data, cacheKey: "\(photo.id.uuidString)-\(photo.byteCount)") }
+            .overlay { AttachmentImage(data: photo.isGone ? nil : photo.contents, cacheKey: "\(photo.id.uuidString)-\(photo.byteCount)") }
             .clipShape(RoundedRectangle(cornerRadius: 14))
             .contentShape(RoundedRectangle(cornerRadius: 14))
             .onTapGesture { open(photo, all: photos) }
@@ -118,7 +118,7 @@ struct PhotoGallery: View {
     private func thumbnail(_ photo: FileAttachment, position: Int, photos: [FileAttachment], selected: Bool) -> some View {
         Color.clear
             .frame(width: 48, height: 48)
-            .overlay { AttachmentImage(data: photo.thumbnail ?? photo.data) }
+            .overlay { AttachmentImage(data: photo.isGone ? nil : photo.thumbnail ?? photo.contents) }
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(
                 reorderTarget == photo.id ? Color.accentColor : (selected ? Color.accentColor : Color.secondary.opacity(0.3)),
@@ -169,6 +169,8 @@ struct PhotoGallery: View {
     }
 
     private func add(_ urls: [URL]) {
+        guard !firearm.isGone else { return }
+        ArmoryLog.library.notice("Adding \(urls.count, privacy: .public) photos to firearm \(firearm.id, privacy: .public)")
         for url in urls {
             do {
                 let a = try Attachments.make(from: url, kind: .photo)
@@ -184,6 +186,7 @@ struct PhotoGallery: View {
 
     private func move(_ id: UUID, to index: Int) {
         reorderTarget = nil
+        guard !firearm.isGone else { return }
         firearm.movePhoto(id, to: index)
         selectedID = id
         context.saveOrAlert()
@@ -192,6 +195,8 @@ struct PhotoGallery: View {
     private func remove(_ photo: FileAttachment) {
         pendingRemoval = nil
         selectedID = nil
+        guard !firearm.isGone, !photo.isGone else { return }
+        ArmoryLog.library.notice("Deleting photo \(photo.id, privacy: .public)")
         firearm.removePhoto(photo, in: context)
         context.saveOrAlert()
     }

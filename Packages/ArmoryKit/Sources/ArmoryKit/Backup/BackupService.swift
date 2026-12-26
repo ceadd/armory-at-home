@@ -50,38 +50,95 @@ public enum BackupError: Error, Equatable {
     /// On any failure, the current data is left as it was. Returns the safety backup's location.
     @discardableResult
     public static func restore(from file: URL, into context: ModelContext, appVersion: String, safetyBackupDirectory: URL) throws -> URL {
-        let work = try BackupExporter.makeWorkDirectory()
-        defer { try? FileManager.default.removeItem(at: work) }
-        try BackupArchive.extract(file, to: work)
-        _ = try BackupReader.loadManifest(in: work)
-        let payload: BackupPayload
-        do {
-            payload = try BackupReader.decoder.decode(BackupPayload.self, from: Data(contentsOf: work.appending(path: "data.json")))
-        } catch let error as BackupError {
-            throw error
-        } catch {
-            throw BackupError.corrupt("The backup's data couldn't be read.")
-        }
-        try validate(payload, in: work)
-
-        try FileManager.default.createDirectory(at: safetyBackupDirectory, withIntermediateDirectories: true)
-        let safety = AutoBackupPolicy.newSafetyBackupURL(in: safetyBackupDirectory, date: .now)
+        let prepared = try prepare(file)
+        defer { prepared.cleanUp() }
+        let safety = try newSafetyCopy(in: safetyBackupDirectory)
         try export(from: context, appVersion: appVersion, to: safety)
+        try replaceEverything(in: context, with: prepared)
+        return safety
+    }
 
+    /// The same restore without freezing the app: only swapping the records happens on the main thread.
+    /// Close every screen that shows a record first, and don't let the library change until this returns.
+    @discardableResult
+    public static func restoreInBackground(from file: URL, into context: ModelContext, appVersion: String, safetyBackupDirectory: URL) async throws -> URL {
+        let prepared = try await Task.detached(priority: .userInitiated) { try prepare(file) }.value
+        defer { prepared.cleanUp() }
+        if context.hasChanges { try context.save() }
+        let safety = try newSafetyCopy(in: safetyBackupDirectory)
+        let container = context.container
+        try await Task.detached(priority: .userInitiated) {
+            _ = try await BackupExporter.exportInBackground(container: container, appVersion: appVersion, to: safety)
+        }.value
+        try replaceEverything(in: context, with: prepared)
+        return safety
+    }
+
+    /// An unpacked, checked backup, with the photos' previews already made.
+    private struct PreparedRestore: Sendable {
+        let payload: BackupPayload
+        let work: URL
+        let thumbnails: [UUID: Data]
+
+        func cleanUp() { try? FileManager.default.removeItem(at: work) }
+    }
+
+    nonisolated private static func prepare(_ file: URL) throws -> PreparedRestore {
+        let work = try BackupExporter.makeWorkDirectory()
         do {
-            try deleteEverything(in: context)
-            try insert(payload, from: work, into: context)
-            try context.save()
+            ArmoryLog.restore.notice("Unpacking the backup")
+            try BackupArchive.extract(file, to: work)
+            _ = try BackupReader.loadManifest(in: work)
+            let payload: BackupPayload
+            do {
+                payload = try BackupReader.decoder.decode(BackupPayload.self, from: Data(contentsOf: work.appending(path: "data.json")))
+            } catch let error as BackupError {
+                throw error
+            } catch {
+                throw BackupError.corrupt("The backup's data couldn't be read.")
+            }
+            try validate(payload, in: work)
+            ArmoryLog.restore.notice("Making photo previews")
+            var thumbnails: [UUID: Data] = [:]
+            for d in payload.attachments where d.kindRaw == AttachmentKind.photo.rawValue {
+                guard let path = d.file else { continue }
+                try autoreleasepool {
+                    thumbnails[d.id] = FileAttachment.makeThumbnail(from: try Data(contentsOf: work.appending(path: path), options: .mappedIfSafe))
+                }
+            }
+            return PreparedRestore(payload: payload, work: work, thumbnails: thumbnails)
         } catch {
+            try? FileManager.default.removeItem(at: work)
+            throw error
+        }
+    }
+
+    private static func newSafetyCopy(in directory: URL) throws -> URL {
+        ArmoryLog.restore.notice("Writing the safety copy")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return AutoBackupPolicy.newSafetyBackupURL(in: directory, date: .now)
+    }
+
+    private static func replaceEverything(in context: ModelContext, with prepared: PreparedRestore) throws {
+        let payload = prepared.payload
+        do {
+            ArmoryLog.restore.notice("Deleting current records")
+            try deleteEverything(in: context)
+            ArmoryLog.restore.notice("Adding \(payload.firearms.count, privacy: .public) firearms, \(payload.lots.count, privacy: .public) purchases, \(payload.attachments.count, privacy: .public) attachments")
+            try insert(prepared, into: context)
+            ArmoryLog.restore.notice("Saving the restored library")
+            try context.save()
+            ArmoryLog.restore.notice("Restored library saved")
+        } catch {
+            ArmoryLog.restore.error("Undoing the restore (\(ArmoryLog.code(error), privacy: .public))")
             context.rollback()
             throw error
         }
-        return safety
     }
 
     // MARK: Helpers
 
-    private static func validate(_ p: BackupPayload, in work: URL) throws {
+    nonisolated private static func validate(_ p: BackupPayload, in work: URL) throws {
         func check(_ id: UUID?, in set: Set<UUID>, _ what: String) throws {
             if let id, !set.contains(id) { throw BackupError.corrupt("A \(what) reference is missing.") }
         }
@@ -117,7 +174,8 @@ public enum BackupError: Error, Equatable {
         try wipe(Caliber.self); try wipe(WishlistItem.self); try wipe(TaxPreset.self)
     }
 
-    private static func insert(_ p: BackupPayload, from work: URL, into context: ModelContext) throws {
+    private static func insert(_ prepared: PreparedRestore, into context: ModelContext) throws {
+        let p = prepared.payload
         var calibers: [UUID: Caliber] = [:], firearms: [UUID: Firearm] = [:], lots: [UUID: AmmoLot] = [:]
         var gear: [UUID: GearItem] = [:], trips: [UUID: RangeTrip] = [:], entries: [UUID: RangeTripEntry] = [:]
 
@@ -193,7 +251,7 @@ public enum BackupError: Error, Equatable {
         }
         for d in p.attachments {
             let a = FileAttachment(); a.id = d.id; a.createdAt = d.createdAt; a.kindRaw = d.kindRaw; a.filename = FileAttachment.safeFilename(d.filename); a.addedAt = d.addedAt; a.sortOrder = d.sortOrder ?? 0
-            if let file = d.file { a.setData(try Data(contentsOf: work.appending(path: file), options: .mappedIfSafe)) }
+            if let file = d.file { a.setData(try Data(contentsOf: prepared.work.appending(path: file), options: .mappedIfSafe), thumbnail: prepared.thumbnails[d.id]) }
             context.insert(a)
             switch d.owner {
             case .firearm: a.firearm = d.ownerID.flatMap { firearms[$0] }

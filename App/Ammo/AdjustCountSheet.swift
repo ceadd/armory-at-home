@@ -84,6 +84,7 @@ struct AdjustCountSheet: View {
         let text = note.trimmingCharacters(in: .whitespaces)
         do {
             try lot.adjustRemaining(to: n, reason: text.isEmpty ? reason.stored : "\(reason.stored): \(text)", in: context)
+            ArmoryLog.library.notice("Correcting rounds left on purchase \(lotID, privacy: .public)")
             try context.save()
             dismiss()
         } catch {

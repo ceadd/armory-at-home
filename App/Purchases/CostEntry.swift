@@ -59,8 +59,8 @@ struct CostEntryFields: View {
                 Text("Before tax \(Formatters.money(b.subtotal, currency: home)) + \(Formatters.money(b.taxTotal, currency: home)) tax").font(.caption).foregroundStyle(.secondary)
             }
         }
-        if entry.taxPresetID == nil && !UserDefaults.standard.bool(forKey: "hasDefaultTaxHintDismissed")
-            && (UserDefaults.standard.string(forKey: SettingsKeys.defaultTaxPresetID) ?? "").isEmpty {
+        if entry.taxPresetID == nil && !AppStorageSpace.defaults.bool(forKey: "hasDefaultTaxHintDismissed")
+            && (AppStorageSpace.defaults.string(forKey: SettingsKeys.defaultTaxPresetID) ?? "").isEmpty {
             Text("Tip: pick your province in Settings › General and tax is filled in for you.").font(.caption).foregroundStyle(.secondary)
         }
     }

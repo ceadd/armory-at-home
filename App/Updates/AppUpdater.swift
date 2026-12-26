@@ -30,6 +30,7 @@ import SwiftData
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
 
         progress("Downloading \(info.version)…")
+        ArmoryLog.updates.notice("Update \(info.version, privacy: .public): downloading")
         let dmg = work.appending(path: "update.dmg")
         do {
             if dmgURL.isFileURL {
@@ -42,6 +43,7 @@ import SwiftData
         } catch { throw Failure.download }
 
         progress("Preparing…")
+        ArmoryLog.updates.notice("Update: opening the disk image")
         let mount = work.appending(path: "mount")
         let stage = work.appending(path: "stage")
         try FileManager.default.createDirectory(at: stage, withIntermediateDirectories: true)
@@ -58,6 +60,7 @@ import SwiftData
         guard copied else { throw Failure.notFound }
 
         progress("Checking the new version…")
+        ArmoryLog.updates.notice("Update: checking the new version")
         do {
             try UpdateInstaller.checkBundle(staged, expectedID: Bundle.main.bundleIdentifier ?? "com.ceadd.ArmoryAtHome",
                                             newerThan: SemanticVersion(AppInfo.version) ?? SemanticVersion("0.0.0")!)
@@ -74,6 +77,7 @@ import SwiftData
         _ = await run("/usr/bin/xattr", ["-cr", staged.path])
 
         progress("Installing and relaunching…")
+        ArmoryLog.updates.notice("Update: starting the installer")
         let label = "com.ceadd.ArmoryAtHome.updater.\(UUID().uuidString.prefix(8))"
         let script = work.appending(path: "install.sh")
         try UpdateInstaller.installScript(newApp: staged, target: target, pid: ProcessInfo.processInfo.processIdentifier, jobLabel: label)
@@ -87,10 +91,12 @@ import SwiftData
     /// Quits so the installer can replace the app. Closes windows first (an open sheet can stop a normal quit),
     /// and exits directly if macOS doesn't let the app quit within a few seconds.
     static func quitForUpdate(container: ModelContainer?) {
+        ArmoryLog.updates.notice("Update: quitting so the installer can replace the app")
         try? container?.mainContext.save()
         for window in NSApp.windows { window.sheets.forEach { window.endSheet($0) } }
         NSApp.terminate(nil)
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+            ArmoryLog.updates.error("Update: the app didn't quit in time; exiting directly")
             try? container?.mainContext.save()
             exit(0)
         }

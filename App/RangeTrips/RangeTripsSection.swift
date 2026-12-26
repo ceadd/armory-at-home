@@ -68,8 +68,11 @@ struct RangeTripsSection: View {
                 if state.selectedTripID == trip.id { state.selectedTripID = nil }
                 pendingDelete = nil
                 do {
+                    ArmoryLog.library.notice("Deleting range trip \(trip.id, privacy: .public)")
                     try RangeTripEditor.delete(trip, in: context)
+                    ArmoryLog.library.notice("Deleting range trip: done")
                 } catch {
+                    ArmoryLog.library.error("Deleting range trip: failed (\(ArmoryLog.code(error), privacy: .public))")
                     context.rollback()
                     let alert = NSAlert()
                     alert.messageText = "Couldn't delete the range trip"
@@ -90,6 +93,11 @@ struct RangeTripDetail: View {
     @AppStorage(SettingsKeys.homeCurrency) private var currency = SettingsDefaults.homeCurrency
 
     var body: some View {
+        // Reading a record that was deleted or restored over stops the app.
+        if trip.isGone { Color.clear } else { content }
+    }
+
+    @ViewBuilder private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {

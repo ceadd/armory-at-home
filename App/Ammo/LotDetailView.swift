@@ -8,6 +8,11 @@ struct LotDetailView: View {
     @AppStorage(SettingsKeys.homeCurrency) private var currency = SettingsDefaults.homeCurrency
 
     var body: some View {
+        // Reading a record that was deleted or restored over stops the app.
+        if lot.isGone { Color.clear } else { content }
+    }
+
+    @ViewBuilder private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {

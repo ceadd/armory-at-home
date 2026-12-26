@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.13
+
+- **Fix: a restore no longer freezes the app.** A "Restoring your library…" screen shows while the slow work happens in the background.
+- **Fix: a possible crash after a restore,** if a screen was still showing a record that had just been replaced.
+- **Fix: on macOS 27, backups notice a missing photo or document again.** They had started saving a few bytes of junk in its place and calling the backup complete.
+- **Fix: Settings no longer puts an old tax rate back** after a restore or Restore Defaults.
+- Restoring waits until open forms are finished, instead of closing them and losing what you typed.
+- The app now writes log messages around saving, deleting, backups, restores and updates, to help find problems. They never include names, serial numbers or file names.
+
 ## 1.0.12
 
 - **Fix: backing up over an existing file is safe on a nearly full drive.** The old backup stays until the new one is complete.

@@ -344,6 +344,7 @@ struct PurchaseSheet: View {
     }
 
     private func save() {
+        ArmoryLog.library.notice("Saving \(kind.rawValue, privacy: .public) purchase \(editingID?.uuidString ?? "new", privacy: .public), \(pending.count, privacy: .public) receipts")
         let breakdown = (isEditing && cost == initialCost) ? nil : costResult.breakdown
         switch kind {
         case .ammo:
@@ -409,6 +410,7 @@ struct PurchaseSheet: View {
             return
         }
         if let wishID = prefill?.wishlistItemID, let item = wishlist.first(where: { $0.id == wishID }) {
+            ArmoryLog.library.notice("Deleting wishlist item \(item.id, privacy: .public) (bought)")
             context.delete(item)
         }
         context.saveOrAlert()

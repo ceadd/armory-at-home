@@ -7,6 +7,10 @@ options:
 packages:
   ArmoryKit:
     path: Packages/ArmoryKit
+configs:
+  Debug: debug
+  Debug Demo: debug # for the UI tests: always a demo, under its own identifier
+  Release: release
 settings:
   base:
     MARKETING_VERSION: 1.0.12
@@ -23,6 +27,7 @@ targets:
     info:
       path: App/Info.plist
       properties:
+        ArmoryDemoBuild: $(ARMORY_DEMO_BUILD)
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: com.ceadd.armorybackup
             UTTypeDescription: Armory At Home Backup
@@ -48,11 +53,39 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         ENABLE_USER_SCRIPT_SANDBOXING: YES
+        ARMORY_DEMO_BUILD: NO
+      configs:
+        Debug Demo:
+          PRODUCT_BUNDLE_IDENTIFIER: com.ceadd.ArmoryAtHome.demo
+          ARMORY_DEMO_BUILD: YES
+  # Drives the real app with sample data (-demo), never your library. Run with scripts/ui-tests.sh.
+  ArmoryAtHomeUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: ArmoryAtHome
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ceadd.ArmoryAtHomeUITests
+        MACOSX_DEPLOYMENT_TARGET: "15.0"
+        ARCHS: arm64
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        DEVELOPMENT_TEAM: ""
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: ArmoryAtHome
 schemes:
   ArmoryAtHome:
     build:
       targets:
         ArmoryAtHome: all
+        ArmoryAtHomeUITests: [test]
+    test:
+      config: Debug Demo
+      targets:
+        - ArmoryAtHomeUITests
     run:
       config: Debug
     archive:

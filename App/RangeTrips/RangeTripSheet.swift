@@ -271,6 +271,7 @@ struct RangeTripSheet: View {
             return TripLine(firearm: firearms.first { $0.id == l.firearmID }, caliber: c, rounds: r, lot: allLots.first { $0.id == l.lotID }, keeping: kept(l))
         }
         do {
+            ArmoryLog.library.notice("Saving range trip \(tripID?.uuidString ?? "new", privacy: .public), \(tripLines.count, privacy: .public) rows")
             try RangeTripEditor.save(trip, lines: tripLines, in: context)
             trip.date = date
             trip.location = location.trimmingCharacters(in: .whitespaces)
@@ -281,6 +282,7 @@ struct RangeTripSheet: View {
         } catch let InventoryError.insufficientRounds(name, available, _) {
             error = "Only \(Formatters.rounds(available)) rounds left in \(name)."
         } catch {
+            ArmoryLog.library.error("Saving range trip: failed (\(ArmoryLog.code(error), privacy: .public))")
             self.error = error.localizedDescription
         }
     }

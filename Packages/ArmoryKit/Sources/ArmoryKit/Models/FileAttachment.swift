@@ -24,9 +24,23 @@ import UniformTypeIdentifiers
 
     /// Stores the file and its size, plus a small preview for photos.
     public func setData(_ newData: Data?) {
+        setData(newData, thumbnail: kind == .photo ? newData.flatMap { Self.makeThumbnail(from: $0) } : nil)
+    }
+
+    /// The same, with a preview that was already made.
+    func setData(_ newData: Data?, thumbnail newThumbnail: Data?) {
         data = newData
         byteCount = newData?.count ?? 0
-        thumbnail = kind == .photo ? newData.flatMap { Self.makeThumbnail(from: $0) } : nil
+        thumbnail = newThumbnail
+    }
+
+    /// The photo or document itself, or nil if its file is missing. Use this instead of `data`:
+    /// for a missing file, macOS 27 returns the reference to it (a 2, the file's name, a 0) as if it were the contents.
+    public var contents: Data? {
+        guard let data else { return nil }
+        if data.count == 38, data.first == 2, data.last == 0,
+           let name = String(data: data.dropFirst().dropLast(), encoding: .utf8), UUID(uuidString: name) != nil { return nil }
+        return data
     }
 
     /// A JPEG no larger than `maxPixel` on its longest side, or nil if the data isn't an image.

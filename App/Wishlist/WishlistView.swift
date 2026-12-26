@@ -85,7 +85,7 @@ struct WishlistView: View {
         .confirmationDialog("Delete \(pendingDelete?.name ?? "this item")?",
                             isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
                             presenting: pendingDelete) { w in
-            Button("Delete", role: .destructive) { pendingDelete = nil; context.delete(w); context.saveOrAlert() }
+            Button("Delete", role: .destructive) { pendingDelete = nil; ArmoryLog.library.notice("Deleting wishlist item \(w.id, privacy: .public)"); context.delete(w); context.saveOrAlert() }
             Button("Cancel", role: .cancel) { pendingDelete = nil }
         }
     }

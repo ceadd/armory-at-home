@@ -93,6 +93,7 @@ struct AmmoListView: View {
         .confirmationDialog("Delete this purchase?", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), presenting: pendingDelete) { lot in
             Button("Delete", role: .destructive) {
                 if selection == lot.id { selection = nil }
+                ArmoryLog.library.notice("Deleting purchase \(lot.id, privacy: .public)")
                 context.delete(lot)
                 context.saveOrAlert()
                 pendingDelete = nil

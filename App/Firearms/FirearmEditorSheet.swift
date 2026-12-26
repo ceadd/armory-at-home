@@ -164,6 +164,7 @@ struct FirearmEditorSheet: View {
     }
 
     private func save() {
+        ArmoryLog.library.notice("Saving firearm \(firearmID?.uuidString ?? "new", privacy: .public)")
         let g = existing ?? Firearm()
         g.make = make.trimmingCharacters(in: .whitespaces)
         g.model = model.trimmingCharacters(in: .whitespaces)
@@ -185,7 +186,7 @@ struct FirearmEditorSheet: View {
         g.notes = notes
         if existing == nil { context.insert(g) }
         g.calibers = allCalibers.filter { caliberIDs.contains($0.id) }
-        if let w = wishlist.first(where: { $0.id == wishlistItemID }) { context.delete(w) }
+        if let w = wishlist.first(where: { $0.id == wishlistItemID }) { ArmoryLog.library.notice("Deleting wishlist item \(w.id, privacy: .public) (bought)"); context.delete(w) }
         context.saveOrAlert()
         if existing == nil { state.show(firearm: g.id) }
         dismiss()

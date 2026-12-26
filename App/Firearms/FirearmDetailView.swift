@@ -14,6 +14,11 @@ struct FirearmDetailView: View {
     @State private var pendingDelete: Firearm?
 
     var body: some View {
+        // Reading a record that was deleted or restored over stops the app.
+        if firearm.isGone { Color.clear } else { content }
+    }
+
+    @ViewBuilder private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 header
@@ -52,6 +57,7 @@ struct FirearmDetailView: View {
         .sheet(isPresented: $editingPrice) { FirearmPriceSheet(firearm: firearm) }
         .confirmDelete(firearm: $pendingDelete) { g in
             state.selectedFirearmID = nil
+            ArmoryLog.library.notice("Deleting firearm \(g.id, privacy: .public)")
             context.delete(g)
             context.saveOrAlert()
         }
@@ -305,6 +311,11 @@ struct MarkSoldSheet: View {
     @State private var priceText = ""
 
     var body: some View {
+        // Reading a record that was deleted or restored over stops the app.
+        if firearm.isGone { Color.clear } else { content }
+    }
+
+    @ViewBuilder private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Mark \(firearm.displayName) as Sold").font(.title3.weight(.semibold)).padding([.horizontal, .top], 20)
             Form {
@@ -344,6 +355,11 @@ struct FirearmPriceSheet: View {
     @State private var loaded = false
 
     var body: some View {
+        // Reading a record that was deleted or restored over stops the app.
+        if firearm.isGone { Color.clear } else { content }
+    }
+
+    @ViewBuilder private var content: some View {
         let result = cost.evaluate(home: home, presets: presets)
         VStack(alignment: .leading, spacing: 0) {
             Text("Price Paid for \(firearm.displayName)").font(.title3.weight(.semibold)).padding([.horizontal, .top], 20)
