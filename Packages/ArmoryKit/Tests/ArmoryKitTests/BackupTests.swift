@@ -238,27 +238,30 @@ private func footprint() -> Int {
     return kr == KERN_SUCCESS ? Int(info.phys_footprint) : 0
 }
 
+/// Runs in its own process: memory is measured for the whole process, and other tests running at the same time would change it.
 @Test func exportKeepsMemoryBounded() async throws {
-    let storeURL = tmpDir().appending(path: "big.store")
-    do {
-        let container = try ArmoryStore.makeContainer(url: storeURL)
-        for batch in 0..<5 {
-            let ctx = ModelContext(container)
-            let g = Firearm(); g.make = "Batch \(batch)"; ctx.insert(g)
-            for _ in 0..<5 {
-                let a = FileAttachment(); a.kind = .photo; a.filename = "p.jpg"; a.data = randomData(12 * 1024 * 1024)
-                ctx.insert(a); a.firearm = g
+    await #expect(processExitsWith: .success) {
+        let storeURL = tmpDir().appending(path: "big.store")
+        do {
+            let container = try ArmoryStore.makeContainer(url: storeURL)
+            for batch in 0..<5 {
+                let ctx = ModelContext(container)
+                let g = Firearm(); g.make = "Batch \(batch)"; ctx.insert(g)
+                for _ in 0..<5 {
+                    let a = FileAttachment(); a.kind = .photo; a.filename = "p.jpg"; a.data = randomData(12 * 1024 * 1024)
+                    ctx.insert(a); a.firearm = g
+                }
+                try ctx.save()
             }
-            try ctx.save()
         }
+        let container = try ArmoryStore.makeContainer(url: storeURL)
+        let before = footprint()
+        let file = tmpDir().appending(path: "big.armorybackup")
+        let m = try await BackupExporter.exportInBackground(container: container, appVersion: "1.0.0", to: file)
+        let after = footprint()
+        #expect(m.counts["attachments"] == 25)
+        #expect(after - before < 150 * 1024 * 1024, "export kept \((after - before) / 1_048_576) MB after returning (300 MB of photos)")
     }
-    let container = try ArmoryStore.makeContainer(url: storeURL)
-    let before = footprint()
-    let file = tmpDir().appending(path: "big.armorybackup")
-    let m = try await BackupExporter.exportInBackground(container: container, appVersion: "1.0.0", to: file)
-    let after = footprint()
-    #expect(m.counts["attachments"] == 25)
-    #expect(after - before < 150 * 1024 * 1024, "export kept \((after - before) / 1_048_576) MB after returning (300 MB of photos)")
 }
 
 @MainActor @Test func gearValueSurvivesBackup() throws {
